@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mundo Sandbox</title>
+<meta name="claude:search" content="Sandbox de dioses en 2D parecido a WorldBox. Pintas terreno, creas humanos, orcos, elfos y animales, y ves cómo fundan reinos, construyen casas, calles, talleres y silos, comercian y entran en guerra. También puedes controlar un reino propio. Mundo Tierra, continentes o archipiélago.">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#12141a;color:#e8e8ee;font:13px system-ui,sans-serif;display:flex;height:100vh;overflow:hidden}
+#side{width:220px;padding:10px;background:#1b1e27;overflow:auto;flex:none}
+#main{flex:1;min-width:0;position:relative;overflow:hidden;background:#0b1a33}
+#c{position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair}
+#mini{position:absolute;right:8px;bottom:8px;width:200px;height:auto;border:2px solid #fff7;border-radius:4px;cursor:pointer;background:#0b1a33}
+#help{position:absolute;left:8px;bottom:8px;background:#000a;padding:4px 8px;border-radius:6px;font-size:12px;color:#cfd3e6;pointer-events:none}
+#menu{position:fixed;inset:0;background:#0d0f14f2;z-index:9;display:flex;align-items:center;justify-content:center}
+#menu .box{max-width:560px;padding:20px}#menu h2{margin:0 0 14px;font-size:24px}
+#menu .wl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#menu .wl button{padding:16px 10px;font-size:15px;text-align:left}#menu small{display:block;color:#9aa0b8;margin-top:4px;font-size:12px}
+
+h3{margin:12px 0 6px;font-size:12px;text-transform:uppercase;color:#8a90a6;letter-spacing:.05em}
+h1{font-size:16px;margin:0 0 4px}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+button{background:#2a2f3d;color:#e8e8ee;border:1px solid #3a4054;border-radius:6px;padding:6px 4px;cursor:pointer;font:inherit}
+button:hover{background:#363c50}
+button.on{background:#4a6cf7;border-color:#7d97ff}
+#hud{position:absolute;top:6px;left:8px;background:#000a;padding:6px 9px;border-radius:6px;pointer-events:none;line-height:1.5}
+#info{background:#12141a;border-radius:6px;padding:8px;min-height:70px;line-height:1.5}
+#log{font-size:12px;color:#b9bdd0;line-height:1.4;max-height:170px;overflow:hidden}
+#tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:10px}#tabs button{padding:6px 2px;font-size:12px}
+.sec{display:none;margin-top:8px}.sec.show{display:grid}
+#hud{display:flex;flex-wrap:wrap;gap:4px 12px;max-width:calc(100% - 16px)}#hud .kc{display:flex;align-items:center;gap:4px;font-weight:600}#hud .kc i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#stats{position:absolute;left:236px;top:60px;z-index:5;background:#0c0e14ee;border:1px solid #3a4054;border-radius:8px;padding:8px;max-height:75vh;max-width:calc(100vw - 260px);overflow:auto;display:none;font-size:12px}#stats table{border-collapse:collapse}#stats td,#stats th{padding:4px 8px;border-bottom:1px solid #2a2f3d;text-align:left;vertical-align:top}#stats i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+#mpo h2{margin:0 0 14px;font-size:24px}#mpo .wl{display:grid;grid-template-columns:1fr 1fr;gap:10px}#mpo .wl button{padding:16px 10px;font-size:15px;text-align:left}#mpo small{display:block;color:#9aa0b8;margin-top:4px;font-size:12px}#mpo label{display:flex;justify-content:space-between;gap:10px;align-items:center}#mpo select{background:#171a24;color:#dfe3f0;border:1px solid #3a4054;border-radius:6px;padding:6px}
+#kl div{display:flex;align-items:center;gap:6px;margin:2px 0}
+#kl i{width:10px;height:10px;border-radius:2px;display:inline-block}
+</style></head><body>
+<div id="side">
+<h1>🌍 Mundo Sandbox</h1>
+<div style="color:#8a90a6">Prototipo en navegador</div>
+<div class="tabs" id="tabs"></div>
+<div class="tools sec" id="t1"></div>
+<div class="tools sec" id="t2"></div>
+<div class="tools sec" id="t4"></div>
+<div class="tools sec" id="t3"></div>
+<div class="tools sec" id="t5"></div>
+<div id="focus" style="display:none"><h3>🎯 Prioridad del reino</h3><div class="tools" id="fb"></div></div>
+<h3>Tamaño del pincel</h3>
+<div class="tools" id="brush"></div>
+<h3>🧭 Exploración: <span id="expv">0.7x</span></h3><input id="exp" type="range" min="0.2" max="2" step="0.1" value="0.7" style="width:100%"><div style="color:#8a90a6;font-size:11px">Qué tan lejos se alejan los habitantes de su reino.</div>
+<div id="netp" style="display:none"></div>
+<h3>Tiempo</h3>
+<div class="tools"><button id="pause">⏸ Pausa</button><button id="stbtn">📊 Estadísticas</button></div><div id="spds" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:5px"></div>
+<div class="tools" style="margin-top:5px"><button id="reset">🗺 Nuevo mundo</button></div>
+<h3>Selección</h3><div id="info">Elige "Inspeccionar" y haz clic en algo.</div>
+<h3>Reinos</h3><div id="kl"></div>
+<h3>Eventos</h3><div id="log"></div>
+</div>
+<div id="main"><canvas id="c"></canvas><div id="hud"></div><canvas id="mini"></canvas><div id="help">Rueda: zoom · Clic derecho / botón central o ✋: mover · WASD / flechas: mover</div></div>
+<div id="stats"></div>
+<div id="over" style="position:fixed;inset:0;background:#000b;z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px"><h2 id="overt"></h2><button id="overb" style="padding:10px 18px;font-size:15px">Volver al menú</button></div>
+<div id="menu"><div class="box"><h2>🎮 Elige el modo</h2><div class="wl" id="modes"><button data-m="free" class="on">🌍 Sandbox libre<small>Todos los poderes de dios</small></button><button data-m="kingdom">👑 Controlar un reino<small>Construye, ordena y haz crecer tu reino</small></button></div><h2 style="margin-top:18px">🌍 Elige tu mundo</h2><div class="wl" id="worlds">
+<button data-w="earth">🌎 Planeta Tierra<small>Continentes y océanos reales</small></button>
+<button data-w="continents">🗺 Continentes<small>Mundo aleatorio con grandes masas de tierra</small></button>
+<button data-w="islands">🏝 Archipiélago<small>Muchas islas separadas por el mar</small></button>
+<button data-w="close" id="mclose" style="display:none">↩ Seguir con el mundo actual</button>
+</div><button id="mpbtn" style="margin-top:14px;width:100%;padding:12px;font-size:15px">🌐 Multijugador: crear o unirse con código</button></div></div>
+<div id="mpo" style="position:fixed;inset:0;background:#0d0f14f6;z-index:12;display:none;align-items:center;justify-content:center"><div class="box" id="mpbox" style="max-width:560px;padding:20px;overflow:auto;max-height:100vh"></div></div>
+<script>
+let W=320,H=200;const T=8,SAND=0,DIRT=1,GRASS=2,WATER=3,DEEP=4,SHORE=5,HILL=6,MOUNT=7,PEAK=8,ICE=9,LAVA=10,OBS=11;
+const WET=[0,0,0,1,1,1,0,0,0,0,0,0],BLOCK=[0,0,0,1,1,0,0,1,1,0,1,0],DROWN=[0,0,0,1,1,0,0,0,0,0,0,0],SLOW=[1,1,1,.5,.5,.6,.75,.5,.5,.85,1,.9];
+const RACE={human:{n:'Humano',e:'🧍',hp:1,dmg:0,max:150,bc:10,skin:'#f1c9a0',spd:1},orc:{n:'Orco',e:'👹',hp:1.3,dmg:2,max:100,bc:7,skin:'#6aa84f',spd:1},elf:{n:'Elfo',e:'🧝',hp:.85,dmg:0,max:300,bc:16,skin:'#efe6c8',spd:1.15},bandit:{n:'Bandido',e:'🥷',hp:1,dmg:1,max:150,bc:9,skin:'#c98f6b',spd:1.05}};
+const ANIM={cow:{hp:[20,30],food:3,hunt:1,spd:.8,cap:200,br:[25,45]},sheep:{hp:[14,20],food:2,hunt:1,spd:.8,cap:250,br:[20,40]},chicken:{hp:[4,8],food:1,hunt:1,spd:.9,cap:300,br:[15,30]},rabbit:{hp:[5,9],food:1,hunt:1,spd:1.4,cap:250,br:[12,25]},
+ dog:{hp:[18,28],food:0,spd:1.6,cap:1500,br:[60,90]},cat:{hp:[10,16],food:0,spd:1.4,cap:1500,br:[60,90]},monkey:{hp:[12,20],food:0,spd:1.2,cap:600,br:[40,70]},
+ fox:{hp:[14,22],food:0,spd:1.8,cap:1200,br:[50,80],dmg:[2,4],pred:['rabbit','chicken']},wolf:{hp:[40,60],food:0,spd:2.2,cap:5000,br:[60,100],dmg:[4,7],host:1,pred:['sheep','cow','rabbit']},bear:{hp:[70,100],food:0,spd:1.6,cap:8000,br:[90,140],dmg:[8,14],host:1,pred:['cow','sheep']}};
+const HCAP=[5,8,12,18],HNAME=['casa de madera','casa de piedra','casa de hierro','palacete de oro'],COST={2:{stone:10,wood:6},3:{iron:12,stone:8,coal:4},4:{gold:10,gem:4,iron:10,mag:3}};
+const MNEED=[['iron',40],['gold',20],['stone',60],['coal',20],['gem',10]],OC={iron:'#8d96a8',gold:'#f5c518',stone:'#b5b0a4',coal:'#262626',gem:'#4de8d8'};
+const MUT={magic:{e:'✨',n:'Mágico',p:.02,iq:25,c:'#c58cff'},fire:{e:'🔥',n:'Ígneo',p:.015,fireImm:1,dmg:1,c:'#ff7a1a'},lava:{e:'🌋',n:'Magmático',p:.008,fireImm:1,hp:1.4,dmg:2,c:'#e8201a'},giant:{e:'🗿',n:'Gigante',p:.015,hp:1.6,dmg:1,spd:.85,c:'#9aa0a6'},swift:{e:'💨',n:'Veloz',p:.02,spd:1.4,c:'#5ad8ff'},genius:{e:'🧠',n:'Genio',p:.015,iq:40,c:'#ffe066'}};
+const RIQ={human:100,orc:85,elf:112,bandit:95};
+const WOOD={oak:{n:'Roble',hp:10,drop:[2,4],k:'oak'},pine:{n:'Pino',hp:8,drop:[2,3],k:'pine'},bamboo:{n:'Bambú',hp:4,drop:[1,3],k:'bam'},magic:{n:'Madera mágica',hp:18,drop:[1,2],k:'mag'}};
+const BASEP={food:.5,wood:1,stone:1.5,iron:3,coal:2,gold:8,gem:15,books:20},TGT={food:100,wood:150,stone:60,iron:40,coal:20,gold:20,gem:10,books:5},PN={food:'🍖',wood:'🪵',stone:'🪨',iron:'⛏',coal:'⚫',gold:'🪙',gem:'💎',books:'📚'};
+const CM={silver:{e:'🥈',n:'Plata'},titan:{e:'🔩',n:'Titanio'},uran:{e:'☢',n:'Uranio'},oil:{e:'🛢',n:'Petróleo'},sulfur:{e:'🟡',n:'Azufre'},mithril:{e:'🔷',n:'Mithril'},crystal:{e:'🔮',n:'Cristal'},copper:{e:'🟠',n:'Cobre'}},CMK=Object.keys(CM);
+let EXP=.7,mode='free',player=null,caves=[];const net={role:null,peers:[],cfg:{pop:2,speed:1,world:'earth'},you:null,ch:null,pc:null};let tdiff=[],sayCap=null,netT=0,netN=0,peerSeq=0;const RR=r=>Math.max(10,r*EXP);
+let price={...BASEP},lava=[],lavaT=0,tT=0;
+const ANAME={cow:'Vaca',sheep:'Oveja',chicken:'Pollo',rabbit:'Conejo',dog:'Perro',cat:'Gato',monkey:'Mono',fox:'Zorro',wolf:'Lobo',bear:'Oso'};
+const ZONES=[[-112,48,7,22,.28],[-70,-22,4,28,.3],[86,31,16,5,.32],[10,46,7,3,.25],[60,58,3,10,.15],[-80,38,4,8,.15],[38,8,6,6,.2]];
+let kc={};
+const COL=['#e6cf86','#8a5e3b','#4f9a3c','#2f6fc0','#1f4f96','#59a4e0','#7f9440','#7b7b82','#eef2f7','#cfe8f5','#e8501a','#2a2433'];
+const KCOL=['#e63946','#4361ee','#f4a261','#9b5de5','#06d6a0','#f72585','#ffd60a','#00b4d8'];
+const YEAR=4; // segundos reales = 1 año
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const cam={x:0,y:0,z:8};
+const terr=document.createElement('canvas');const tctx=terr.getContext('2d');
+let terrCv=document.createElement('canvas');const tc=terrCv.getContext('2d');let owner,bestD,terrImg,terrT=0,started=false;
+const mini=document.getElementById('mini'),mctx=mini.getContext('2d');
+let regrow=[],regrowT=0,shake=0,rains=[],kwar={},kwarIn={},statsOpen=false,sc4=0,lastTemp=0,fires=[],fireAt,ships=[],wmark,wpar,wq,wst=0,tmark,tq,tst=0,shots=[],ores=[],oreAt,sexT=0,map,humans,cows,trees,drops,kingdoms,occ,treeAt,logs,nextId,time;
+const R=(a,b)=>a+Math.random()*(b-a), RI=(a,b)=>Math.floor(R(a,b+1));
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function say(m){if(sayCap){sayCap.push(m);return}logs.unshift(m);logs.length=Math.min(logs.length,9);document.getElementById('log').innerHTML=logs.map(l=>'• '+l).join('<br>')}
+function hash(x,y,s){let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177);h=Math.imul(h^(h>>>13),1274126177);h^=h>>>16;h=Math.imul(h,2246822519);h^=h>>>13;return(h>>>0)/4294967295}
+function vnoise(x,y,s){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+ const a=hash(xi,yi,s),b=hash(xi+1,yi,s),c=hash(xi,yi+1,s),d=hash(xi+1,yi+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
+function clampCam(){const vw=cv.width/cam.z,vh=cv.height/cam.z;cam.x=vw>=W?(W-vw)/2:Math.max(0,Math.min(W-vw,cam.x));cam.y=vh>=H?(H-vh)/2:Math.max(0,Math.min(H-vh,cam.y))}
+function setTile(x,y,t){if(x<0||y<0||x>=W||y>=H)return;map[y*W+x]=t;if(net.role==='host')tdiff.push(y*W+x,t);if(road&&road[y*W+x]&&(WET[t]||BLOCK[t]))setRoad(x,y,0);tctx.fillStyle=COL[t];tctx.fillRect(x*T,y*T,T,T);const n=hash(x,y,9),px=x*T,py=y*T;
+ if(t===HILL){tctx.fillStyle='#93a850';tctx.beginPath();tctx.ellipse(px+4,py+6,3.6,3,0,Math.PI,0);tctx.fill()}
+ else if(t===MOUNT||t===PEAK){tctx.fillStyle=t===PEAK?'#8f95a3':'#5f6068';tctx.beginPath();tctx.moveTo(px,py+T);tctx.lineTo(px+4,py+.5);tctx.lineTo(px+T,py+T);tctx.fill();if(t===PEAK){tctx.fillStyle='#fff';tctx.beginPath();tctx.moveTo(px+2.4,py+3);tctx.lineTo(px+4,py+.5);tctx.lineTo(px+5.6,py+3);tctx.fill()}}
+ else if(t===LAVA){tctx.fillStyle='#ffb347';tctx.fillRect(px+(n*7|0)%6,py+(n*13|0)%6,2.5,2.5)}
+ else if(n>.6){tctx.fillStyle='#0000000d';tctx.fillRect(px+(n*7|0)%6,py+(n*13|0)%6,2,2)}}
+function finishWater(){const d=new Uint8Array(W*H).fill(255),q=new Int32Array(W*H);let qh=0,qt=0;
+ for(let j=0;j<W*H;j++)if(!WET[map[j]]){d[j]=0;q[qt++]=j}
+ while(qh<qt){const j=q[qh++],x=j%W,y=(j/W)|0;for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;if(d[nj]===255){d[nj]=Math.min(254,d[j]+1);q[qt++]=nj}}}
+ for(let j=0;j<W*H;j++)if(WET[map[j]]&&WET[map[j]]){const v=d[j];setTile(j%W,(j/W)|0,v<=2?SHORE:v<=6?WATER:DEEP)}}
+const EARTH=[
+[[-168,66],[-160,71],[-141,70],[-125,70],[-95,72],[-82,68],[-80,62],[-93,58],[-85,55],[-78,52],[-78,60],[-70,60],[-62,57],[-56,52],[-66,45],[-70,42],[-76,37],[-81,31],[-80,25],[-83,29],[-90,30],[-97,27],[-97,21],[-95,18],[-90,21],[-87,21],[-88,16],[-83,10],[-79,8.5],[-84,8],[-92,14],[-105,20],[-112,29],[-117,32],[-124,40],[-124,48],[-135,58],[-150,60],[-165,60]],
+[[-55,60],[-43,60],[-20,70],[-20,82],[-60,82],[-70,76],[-55,68]],
+[[-80,64],[-62,67],[-65,72],[-85,72]],
+[[-79,9],[-72,12],[-62,10],[-52,5],[-50,0],[-35,-5],[-39,-15],[-41,-22],[-48,-26],[-58,-35],[-65,-41],[-68,-52],[-70,-54],[-75,-50],[-73,-38],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,0],[-77,8]],
+[[-9,37],[-9,43],[-2,44],[-4,48],[2,51],[8,54],[10,57],[14,54],[22,55],[28,60],[40,66],[60,69],[70,73],[100,77],[140,72],[170,70],[180,66],[178,62],[160,60],[155,52],[142,54],[140,48],[135,43],[130,42],[127,38],[126,35],[122,40],[120,36],[122,31],[120,26],[110,20],[108,15],[105,9],[100,13],[100,5],[104,1],[98,8],[98,16],[93,19],[90,22],[87,21],[80,15],[78,8],[73,17],[72,21],[67,24],[57,25],[56,27],[50,30],[48,29],[51,25],[56,24],[59,22],[52,16],[44,13],[39,21],[35,28],[34,31],[36,36],[27,37],[26,40],[23,36],[20,40],[14,41],[16,38],[12,44],[7,44],[3,43],[0,38]],
+[[5,58],[5,62],[14,68],[25,71],[30,70],[28,66],[22,65],[18,60],[16,56],[12,56],[8,58]],
+[[-17,21],[-10,30],[-6,36],[10,37],[20,33],[32,31],[34,28],[39,18],[43,12],[51,12],[40,-3],[40,-15],[35,-24],[32,-29],[20,-35],[18,-33],[12,-17],[13,-8],[9,-1],[9,4],[4,6],[-8,4],[-14,10],[-17,15]],
+[[47,-25],[44,-22],[44,-17],[49,-12],[50,-16]],
+[[114,-22],[122,-18],[130,-12],[137,-12],[142,-11],[146,-19],[153,-26],[150,-37],[141,-38],[135,-34],[130,-32],[115,-34]],
+[[95,5],[98,4],[106,-5],[102,-4]],[[109,1],[117,7],[119,1],[116,-4],[110,-3]],[[105,-6],[114,-7],[114,-9],[106,-8]],[[131,-1],[141,-3],[150,-10],[141,-9],[135,-4]],
+[[131,34],[140,35],[142,40],[140,41],[136,36]],
+[[-5,50],[1,51],[2,53],[-2,58],[-6,58],[-3,54]],[[-10,52],[-6,52],[-6,55],[-10,54]],[[-24,64],[-14,64],[-14,66],[-22,66]],
+[[167,-46],[174,-41],[172,-34],[178,-38],[175,-42],[170,-46]],
+[[-85,22],[-74,20],[-78,23]],
+[[-180,-72],[-180,-90],[180,-90],[180,-72]]];
+function pip(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function genEarth(s){
+ const land=new Uint8Array(W*H),ps=EARTH.map(p=>({p,x0:Math.min(...p.map(v=>v[0])),x1:Math.max(...p.map(v=>v[0])),y0:Math.min(...p.map(v=>v[1])),y1:Math.max(...p.map(v=>v[1]))}));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const lon=(x+.5)/W*360-180,lat=90-(y+.5)/H*180;
+  const lx=lon+(vnoise(x/5,y/5,s)-.5)*8+(vnoise(x/2,y/2,s+1)-.5)*2.5,ly=lat+(vnoise(x/5,y/5,s+2)-.5)*8+(vnoise(x/2,y/2,s+3)-.5)*2.5;
+  land[y*W+x]=ps.some(q=>lx>=q.x0&&lx<=q.x1&&ly>=q.y0&&ly<=q.y1&&pip(q.p,lx,ly))?1:0}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x;
+  if(!land[j]){setTile(x,y,WATER);continue}
+  const lat=90-(y+.5)/H*180,al=Math.abs(lat),nz=vnoise(x/12,y/12,s+7),nz2=vnoise(x/9,y/9,s+9);
+  const coast=(x>0&&!land[j-1])||(x<W-1&&!land[j+1])||(y>0&&!land[j-W])||(y<H-1&&!land[j+W]);
+  let t=GRASS;if(al>58+nz*12)t=DIRT;else if(al>10&&al<40&&nz+(1-Math.abs(al-25)/15)*.3>.88)t=SAND;else if(nz2>.76)t=DIRT;
+  if(coast&&al<64&&hash(x,y,s)>.4)t=SAND;
+  {const lon=(x+.5)/W*360-180;let m=.65*vnoise(x/16,y/16,s+11)+.35*vnoise(x/6,y/6,s+12);for(const[lo,la,rx,ry,b]of ZONES){const d=Math.hypot((lon-lo)/rx,(lat-la)/ry);if(d<1)m+=b*(1-d)}
+   if(!coast&&land[j-2]&&land[j+2]&&land[j-2*W]&&land[j+2*W]&&al<75)t=m>.86?PEAK:m>.76?MOUNT:m>.64?HILL:t}
+  setTile(x,y,t)}
+}
+function genRandom(type,s){
+ const thr=type==='islands'?.55:.47,k=type==='islands'?.5:1;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const h=.55*vnoise(x/(45*k),y/(45*k),s)+.3*vnoise(x/(18*k),y/(18*k),s+1)+.15*vnoise(x/6,y/6,s+2);
+  let t;if(h<thr)t=WATER;else{t=h<thr+.025?SAND:vnoise(x/10,y/10,s+5)>.68?DIRT:(vnoise(x/14,y/14,s+6)>.62&&h<thr+.07)?SAND:GRASS;
+   if(h>=thr+.05){const m=.65*vnoise(x/16,y/16,s+11)+.35*vnoise(x/6,y/6,s+12)+(h-thr-.05)*.9;t=m>.9?PEAK:m>.8?MOUNT:m>.69?HILL:t}}
+  setTile(x,y,t)}
+}
+function grassNear(x0,y0){for(let r=0;r<20;r++)for(let i=0;i<30;i++){const x=Math.round(x0+R(-r,r)),y=Math.round(y0+R(-r,r));if(x>0&&y>0&&x<W-1&&y<H-1&&map[y*W+x]===GRASS)return{x:x+.5,y:y+.5}}return randTile(GRASS)}
+function newWorld(type){regrow=[];
+ type=type||'earth';
+ W=320;H=type==='earth'?160:200;
+ terr.width=W*T;terr.height=H*T;terrCv.width=W;terrCv.height=H;terrImg=tc.createImageData(W,H);mini.width=200;mini.height=Math.round(200*H/W);roadReset();
+ map=new Uint8Array(W*H);owner=new Int16Array(W*H);bestD=new Float32Array(W*H);
+ humans=[];cows=[];trees=[];drops=[];kingdoms=[];occ=new Uint8Array(W*H);treeAt=new Array(W*H).fill(null);oreAt=new Array(W*H).fill(null);ores=[];ships=[];fires=[];rains=[];lava=[];caves=[];shake=0;player=null;fireAt=new Array(W*H).fill(null);wmark=new Int32Array(W*H);wpar=new Int32Array(W*H);wq=new Int32Array(W*H);tmark=new Int32Array(W*H);tq=new Int32Array(W*H);shots=[];cars=[];planes=[];missiles=[];booms=[];logs=[];nextId=1;time=0;sel=null;started=true;
+ const s=RI(1,9999);
+ if(type==='earth')genEarth(s);else genRandom(type,s);finishWater();for(let j=0;j<W*H;j++)if(map[j]===PEAK&&Math.random()<.3)setLava(j%W,(j/W)|0,true);
+ for(let i=0;i<W*H/150;i++){const rr=Math.random(),p=randTile(rr<.55?HILL:rr<.85?DIRT:GRASS)||randTile(DIRT),q=Math.random(),ty=q<.3?'iron':q<.6?'stone':q<.78?'coal':q<.93?'gold':'gem';if(p)addOre(p.x,p.y,ty,ty==='gem'?RI(2,5):0)}
+ for(let i=0;i<W*H/2200;i++){let p=null;for(let a=0;a<30&&!p;a++){const q=randTile(HILL);if(q&&nearMount(q))p=q}p=p||randTile(HILL)||randTile(DIRT);if(p)addCave(p.x,p.y)}
+ for(let i=0;i<W*H/18;i++){const x=RI(0,W-1),y=RI(0,H-1);if(map[y*W+x]===GRASS&&hash(x,y,s)>.35)addTree(x+.5,y+.5)}
+ const sp=(kind,div,grp,tile)=>{for(let i=0;i<W*H/div;i++){const p=randTile(tile||GRASS)||randTile(GRASS);if(!p)continue;for(let j=0;j<grp;j++){const q=grassNear(p.x,p.y);if(q)addAnimal(q.x,q.y,kind)}}};
+ sp('cow',1000,3);sp('sheep',1300,3);sp('chicken',1500,4);sp('rabbit',1200,3);sp('dog',2500,1);sp('cat',2500,1);sp('monkey',2200,2);sp('fox',3500,1);sp('wolf',8000,2,HILL);sp('bear',14000,1,HILL);
+ const races=['human','human','orc','elf',type==='earth'?'human':'bandit',type==='earth'?'bandit':'human'];
+ const spots=type==='earth'?[[-100,40],[10,48],[20,5],[-60,-10],[90,48],[135,-25]].map(([lo,la])=>grassNear((lo+180)/360*W,(90-la)/180*H)):Array.from({length:6},()=>randTile(GRASS));
+ spots.forEach((p,i)=>{if(!p)return;addHuman(p.x,p.y,RI(18,30),null,races[i]);addHuman(p.x+.8,p.y+.4,RI(18,30),null,races[i])});
+ if(mode==='kingdom'){const hh=humans.filter(h=>h.k==null&&h.race==='human').slice(0,2);if(hh.length===2){player=makeKingdom(hh[0].x,hh[0].y,hh);player.ai=false;player.wood=40;player.food=30;player.stone=10;player.oak=10;for(let i=2;i<(net.cfg.pop||2);i++){const q=grassNear(player.x,player.y)||player,h2=addHuman(q.x,q.y,RI(18,30),null,'human');h2.k=player.id}say(`👑 Gobiernas el reino de ${player.name}. Encarga obras con 👑 Mi reino.`)}}
+ const f=player?{x:player.x,y:player.y}:spots.find(p=>p);const fit=Math.min(cv.width/W,cv.height/H);
+ if((type==='earth'&&!player)||!f){cam.z=fit}else{cam.z=Math.max(fit,9);cam.x=f.x-cv.width/cam.z/2;cam.y=f.y-cv.height/cam.z/2}
+ clampCam();calcTerritory();
+ say(type==='earth'?'Planeta Tierra creado. Acércate con la rueda del ratón.':'Un nuevo mundo ha nacido.');
+}
+function randTile(t){for(let i=0;i<200;i++){const x=RI(0,W-1),y=RI(0,H-1);if(map[y*W+x]===t)return{x:x+.5,y:y+.5}}return null}
+function addTree(x,y){const tx=x|0,ty=y|0,i=ty*W+tx;if(treeAt[i]||occ[i])return;const sp=pickSp(tx,ty),t={x:tx+.5,y:ty+.5,sp,hp:WOOD[sp].hp,s:R(.8,1.1)};trees.push(t);treeAt[i]=t}
+function addOre(x,y,t,n){const i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||oreAt[i]||WET[map[i]]||BLOCK[map[i]])return;const o={x:(x|0)+.5,y:(y|0)+.5,t,n:n||RI(6,14)};ores.push(o);oreAt[i]=o}
+function addCave(x,y){const i=(y|0)*W+(x|0);if(x<0||y<0||x>=W||y>=H||WET[map[i]]||BLOCK[map[i]])return;const c={x:(x|0)+.5,y:(y|0)+.5,found:false,mat:{}},n=RI(2,4),ks=[...CMK].sort(()=>Math.random()-.5).slice(0,n);ks.forEach(k=>c.mat[k]=RI(15,50));caves.push(c)}
+function nearMount(p){for(let y=(p.y|0)-3;y<=(p.y|0)+3;y++)for(let x=(p.x|0)-3;x<=(p.x|0)+3;x++)if(x>=0&&y>=0&&x<W&&y<H&&(map[y*W+x]===MOUNT||map[y*W+x]===PEAK))return true;return false}
+function removeOre(o){oreAt[(o.y|0)*W+(o.x|0)]=null;ores.splice(ores.indexOf(o),1)}
+function removeTree(t){treeAt[(t.y|0)*W+(t.x|0)]=null;trees.splice(trees.indexOf(t),1)}
+function addAnimal(x,y,kind){if(x<0||y<0||x>=W||y>=H||BLOCK[map[(y|0)*W+(x|0)]])return;const A=ANIM[kind],hp=RI(A.hp[0],A.hp[1]);cows.push({id:nextId++,kind,x,y,hp,max:hp,wx:x,wy:y,bt:R(10,25),cd:0,flee:0,wt:0,th:R(0,.6)})}
+function addCow(x,y){addAnimal(x,y,'cow')}
+function rollMut(par){if(par&&par.mut&&Math.random()<.35)return par.mut;const r=Math.random();let a=0;for(const k in MUT){a+=MUT[k].p;if(r<a)return k}return null}
+function pickSp(x,y){if(Math.random()<.012)return'magic';const n=vnoise(x/20,y/20,77),t=map[(y|0)*W+(x|0)];if(t===HILL||n>.64)return'pine';if(n<.3)return'bamboo';return'oak'}
+function maxHpOf(h){const R0=RACE[h.race||'human'],a=h.age,e=a<=50?a:50+(a-50)*100/(R0.max-50);return Math.round(maxHp(e)*R0.hp*((MUT[h.mut]&&MUT[h.mut].hp)||1))}
+function maxHp(age){return Math.round(age<=50?30+220*age/50:250-220*(age-50)/100)}
+function addHuman(x,y,age,k,race,par){race=race||'human';const mut=rollMut(par),m=maxHpOf({age,race,mut}),iq=Math.round(Math.max(40,Math.min(200,(par?(par.iq||100)*.5+RIQ[race]*.5:RIQ[race])+R(-14,14)+((MUT[mut]&&MUT[mut].iq)||0))));const h={x,y,age,sex:age<1?(Math.random()<.5?'F':'M'):((sexT^=1)?'F':'M'),hp:m,max:m,hunger:RI(60,100),k:k??null,race,mut,iq,ex:Math.random()<.12,miner:Math.random()<.3,role:Math.random()<(race==='bandit'?.7:.3)?'soldier':'worker',tool:null,task:null,tg:null,th:R(0,.4),cd:0,bc:R(0,10),wx:x,wy:y,bt:0,id:nextId++};humans.push(h);return h}
+function kOf(h){return h.k==null?null:kingdoms.find(k=>k.id===h.k)}
+const NS=['Al','Ber','Cor','Dun','El','Far','Gor','Hal','Is','Kar','Lor','Mar','Nor','Or','Tal','Ur','Val','Zan'],NE=['dia','heim','land','mir','ton','vik','gard','ria','nia','dor'];
+function makeKingdom(x,y,founders){
+ const k={id:nextId++,name:NS[RI(0,NS.length-1)]+NE[RI(0,NE.length-1)],color:KCOL[kingdoms.length%KCOL.length],x,y,wood:12,food:6,ally:null,ac:R(30,80),stat:{born:0,died:0,kills:0,trades:0},libs:[],ind:[],queue:[],ai:true,focus:'bal',silver:0,titan:0,uran:0,oil:0,sulfur:0,mithril:0,crystal:0,copper:0,books:0,know:0,coin:0,oak:0,pine:0,bam:0,mag:0,ports:[],race:(founders[0]&&founders[0].race)||'human',iron:0,gold:0,stone:0,coal:0,gem:0,war:null,wt:0,pc:R(40,100),houses:[],mills:[],order:null,ot:0,mt:0};
+ for(let i=0;i<kingdoms.length+1;i++){if(!kingdoms.some(o=>o.color===k.color))break;k.color=KCOL[(KCOL.indexOf(k.color)+1)%KCOL.length]}
+ kingdoms.push(k);founders.forEach(h=>h.k=k.id);say(`Se fundó el reino de <b style="color:${k.color}">${k.name}</b>.`);return k}
+function nearest(arr,p,r,f){let b=null,bd=r;for(const o of arr){if(o===p)continue;const d=dist(o,p);if(d<bd&&(!f||f(o))){bd=d;b=o}}return b}
+function canPath(e){return e.age!==undefined||(e.kind&&(ANIM[e.kind].pred||e.kind==='dog'))}
+function findPath(e,tx,ty){const sx=e.x|0,sy=e.y|0,gx=Math.max(0,Math.min(W-1,tx|0)),gy=Math.max(0,Math.min(H-1,ty|0));wst++;let qh=0,qt=0;const s0=sy*W+sx;wq[qt++]=s0;wmark[s0]=wst;wpar[s0]=-1;let best=s0,bd=1e9,found=-1;
+ while(qh<qt&&qt<6000){const j=wq[qh++],x=j%W,y=(j/W)|0,d=Math.abs(x-gx)+Math.abs(y-gy);if(d<bd){bd=d;best=j}if(d<=1){found=j;break}
+  for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;if(wmark[nj]!==wst&&!BLOCK[map[nj]]){wmark[nj]=wst;wpar[nj]=j;wq[qt++]=nj}}}
+ const end=found>=0?found:best;if(end===s0)return null;
+ const p=[];for(let c=end;c!==-1;c=wpar[c])p.push({x:(c%W)+.5,y:((c/W)|0)+.5});p.reverse();p.shift();
+ return p.filter((_,i)=>i%2===1||i===p.length-1)}
+function moveTo(e,tx,ty,sp,dt){const rd=Math.hypot(tx-e.x,ty-e.y);let gx=tx,gy=ty;
+ e.pcd=(e.pcd||0)-dt;e.pt=(e.pt||0)-dt;
+ if(e.pt<=0){e.pt=1.5;if(e.pd!==undefined&&e.pd-rd<.3&&rd>2&&!e.path)e.sk=Math.max(e.sk||0,.6);e.pd=rd}
+ if(e.path){if(Math.hypot(tx-e.pgx,ty-e.pgy)>4)e.path=null;else{while(e.path.length&&Math.hypot(e.path[0].x-e.x,e.path[0].y-e.y)<.7)e.path.shift();if(e.path.length){gx=e.path[0].x;gy=e.path[0].y}else e.path=null}}
+ const dx=gx-e.x,dy=gy-e.y,d=Math.hypot(dx,dy);
+ if(d>.05){const cur=map[(e.y|0)*W+(e.x|0)],q=Math.min(d,sp*dt*(BLOCK[cur]?1:SLOW[cur])*(road?RS[road[(e.y|0)*W+(e.x|0)]]:1));let nx=Math.max(.3,Math.min(W-.3,e.x+dx/d*q)),ny=Math.max(.3,Math.min(H-.3,e.y+dy/d*q));
+  const bl=(x,y)=>{const t=map[(y|0)*W+(x|0)];return BLOCK[t]&&!(t===LAVA&&e.mut==='lava')};
+  if(!bl(e.x,e.y)&&bl(nx,ny)){if(!bl(nx,e.y))ny=e.y;else if(!bl(e.x,ny))nx=e.x;else{nx=e.x;ny=e.y;e.sk=(e.sk||0)+dt}}else e.sk=(e.sk>=.6&&!e.path)?e.sk:0;
+  if(e.sk>=.5&&!e.path&&e.pcd<=0&&canPath(e)){e.pcd=2.5;const p=findPath(e,tx,ty);if(p&&p.length){e.path=p;e.pgx=tx;e.pgy=ty}e.sk=0}
+  e.x=nx;e.y=ny}
+ return rd}
+function wander(e,home,r,sp,dt){e.wt=(e.wt||0)-dt;if(e.wt<=0||Math.hypot(e.wx-e.x,e.wy-e.y)<.3){e.wt=R(2,6);
+  const cx=home?home.x:e.x,cy=home?home.y:e.y;e.wx=Math.max(1,Math.min(W-1,cx+R(-r,r)));e.wy=Math.max(1,Math.min(H-1,cy+R(-r,r)));if(Math.random()<.4){e.wx=e.x;e.wy=e.y}}
+  moveTo(e,e.wx,e.wy,sp,dt)}
+const D4=[[1,0],[-1,0],[0,1],[0,-1]];
+function waterBody(wx,wy,lim){wst++;let qh=0,qt=0;const s0=wy*W+wx;wq[qt++]=s0;wmark[s0]=wst;while(qh<qt&&qt<lim){const j=wq[qh++],x=j%W,y=(j/W)|0;for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;if(WET[map[nj]]&&wmark[nj]!==wst){wmark[nj]=wst;wq[qt++]=nj}}}return qt}
+function portOrder(k){for(let i=0;i<80;i++){const a=R(0,6.28),r=R(3,Math.min(kRadius(k)-1,14)),x=Math.floor(k.x+Math.cos(a)*r),y=Math.floor(k.y+Math.sin(a)*r);
+ if(x<2||y<2||x>=W-2||y>=H-2)continue;const j=y*W+x;if(WET[map[j]]||BLOCK[map[j]]||occ[j]||treeAt[j])continue;
+ let wx=-1,wy=-1;for(let dy=-2;dy<=2&&wx<0;dy++)for(let dx=-2;dx<=2;dx++)if(WET[map[(y+dy)*W+x+dx]]){wx=x+dx;wy=y+dy;break}
+ if(wx<0||waterBody(wx,wy,300)<300)continue;k.order={type:'port',x:x+.5,y:y+.5,by:null,size:0,wx:wx+.5,wy:wy+.5};return}}
+function launchShip(k,p,aim){
+ const pop=humans.filter(h=>h.k===k.id&&h.age>=18&&h.age<=45&&!h.aboard);
+ const f=pop.find(h=>h.sex==='F'),m=pop.find(h=>h.sex==='M');if(!f||!m)return false;
+ const sx=p.wx|0,sy=p.wy|0,s0=sy*W+sx;if(!WET[map[s0]])return false;
+ wst++;let qh=0,qt=0;wq[qt++]=s0;wmark[s0]=wst;wpar[s0]=-1;const cand=[];
+ while(qh<qt&&qh<30000){const j=wq[qh++],x=j%W,y=(j/W)|0;
+  for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;
+   if(WET[map[nj]]){if(wmark[nj]!==wst){wmark[nj]=wst;wpar[nj]=j;wq[qt++]=nj}}
+   else if(map[nj]===GRASS&&!occ[nj]&&qh>30&&kingdoms.every(o=>Math.hypot(o.x-nx,o.y-ny)>28))cand.push([j,nj])}}
+ if(aim)cand.sort((a,b)=>Math.hypot((a[1]%W)-aim.x,((a[1]/W)|0)-aim.y)-Math.hypot((b[1]%W)-aim.x,((b[1]/W)|0)-aim.y));
+ for(let t=0;t<(aim?60:15)&&cand.length;t++){const [j,nj]=aim?cand.shift():cand[RI(0,cand.length-1)],lx=nj%W,ly=(nj/W)|0;let g=0;
+  for(let y=ly-5;y<=ly+5;y++)for(let x=lx-5;x<=lx+5;x++)if(x>=0&&y>=0&&x<W&&y<H&&map[y*W+x]===GRASS)g++;
+  let tr=0;for(let y=ly-8;y<=ly+8;y++)for(let x=lx-8;x<=lx+8;x++)if(x>=0&&y>=0&&x<W&&y<H&&treeAt[y*W+x])tr++;
+  if(g<35||tr<5)continue;
+  const path=[];for(let c=j;c!==-1;c=wpar[c])path.push({x:(c%W)+.5,y:((c/W)|0)+.5});path.reverse();
+  const crew=[f,m,...pop.filter(h=>h!==f&&h!==m).slice(0,2)];crew.forEach(h=>{h.aboard=true;h.task=null});humans=humans.filter(h=>!h.aboard);
+  k.wood-=25;k.pine-=10;k.food-=20;ships.push({k:k.id,color:k.color,origin:k.name,path,i:0,x:path[0].x,y:path[0].y,crew,land:{x:lx+.5,y:ly+.5}});
+  say(`⛵ ${k.name} envía un barco a explorar nuevas tierras.`);return true}
+ return false}
+function stepShips(dt){ships=ships.filter(sh=>{let r=4*dt;while(r>0&&sh.i<sh.path.length){const t=sh.path[sh.i],d=Math.hypot(t.x-sh.x,t.y-sh.y);if(d<=r){sh.x=t.x;sh.y=t.y;r-=d;sh.i++}else{sh.x+=(t.x-sh.x)/d*r;sh.y+=(t.y-sh.y)/d*r;r=0}}
+ if(sh.i<sh.path.length)return true;
+ sh.crew.forEach((h,n)=>{h.aboard=false;h.x=sh.land.x+R(-.8,.8);h.y=sh.land.y+R(-.8,.8);h.task=null;h.th=0;h.k=null;humans.push(h)});
+ const near=nearest(kingdoms,sh.land,20);
+ if(near){sh.crew.forEach(h=>h.k=near.id);say(`⛵ La expedición de ${sh.origin} llegó a tierras de ${near.name} y se unió a ellos.`)}
+ else{const nk=makeKingdom(sh.land.x,sh.land.y,sh.crew);nk.wood+=15;nk.food+=10;say(`🏝 ¡Descubrimiento! La expedición de ${sh.origin} fundó el reino de ${nk.name} en tierras nuevas.`)}
+ return false})}
+function afford(K,c){for(const r in c)if(K[r]<c[r])return false;return true}
+function doUpgrade(K,o){const hb=o.h,nl=(hb.lv||1)+1,c=COST[nl];if(c&&K.houses.includes(hb)&&afford(K,c)&&(K.know||0)>=(nl===3?2:nl===4?3:0)){for(const r in c)K[r]-=c[r];hb.lv=nl;if(c.mag)K.wood=Math.max(0,K.wood-c.mag);say(`🏠 ${K.name} mejoró una casa a ${HNAME[nl-1]} (nivel ${nl}).`)}}
+function upgradeCand(k){const hs=[...k.houses].sort((a,b)=>(a.lv||1)-(b.lv||1));for(const h of hs){const nl=(h.lv||1)+1;if(nl<=4&&afford(k,COST[nl])&&(k.know||0)>=(nl===3?2:nl===4?3:0))return h}return null}
+function ignite(x,y,force){x|=0;y|=0;if(x<0||y<0||x>=W||y>=H)return;const j=y*W+x;if(fireAt[j]||WET[map[j]]||BLOCK[map[j]]||fires.length>1500)return;
+ const fl=map[j]===GRASS||treeAt[j]||occ[j];if(!fl&&!force)return;const f={x:x+.5,y:y+.5,j,life:treeAt[j]||occ[j]?R(4,7):fl?R(2,3.5):R(1.5,2.5),sp:R(.3,.8)};fires.push(f);fireAt[j]=f}
+function stepFires(dt){if(regrow.length&&(regrowT-=dt)<=0){regrowT=2;const n=[];for(const r of regrow){if(r.t>time){n.push(r);continue}if(map[r.j]===DIRT&&!fireAt[r.j])setTile(r.j%W,(r.j/W)|0,GRASS)}regrow=n}
+ if(!fires.length)return;
+ for(const f of fires){f.life-=dt;f.sp-=dt;
+  if(f.sp<=0){f.sp=.6;for(const[dx,dy]of D4){const x=(f.x|0)+dx,y=(f.y|0)+dy;if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(fireAt[j]||WET[map[j]]||BLOCK[map[j]])continue;const p=treeAt[j]?.35:occ[j]?.3:map[j]===GRASS?.05:0;if(p&&Math.random()<p)ignite(x,y)}}}
+ const out=fires.filter(f=>f.life<=0);
+ if(out.length){fires=fires.filter(f=>f.life>0);for(const f of out){fireAt[f.j]=null;const x=f.x|0,y=f.y|0,tr=treeAt[f.j];if(tr)removeTree(tr);
+  if(occ[f.j])for(const k of kingdoms)for(const arr of[k.houses,k.mills,k.ports,k.libs,k.ind]){const i=arr.findIndex(b=>((b.y|0)*W+(b.x|0))===f.j);if(i>=0){arr.splice(i,1);occ[f.j]=0;say(`🔥 Un incendio destruyó un edificio de ${k.name}.`)}}
+  if(map[f.j]===GRASS){setTile(x,y,DIRT);regrow.push({j:f.j,t:time+R(40,90)})}}}}
+function quake(x,y,r){shake=1;let n=0;for(const k of kingdoms)for(const arr of[k.houses,k.mills,k.ports,k.libs,k.ind])for(let i=arr.length-1;i>=0;i--){const b=arr[i];if(Math.hypot(b.x-x,b.y-y)<r&&Math.random()<.6){occ[(b.y|0)*W+(b.x|0)]=0;arr.splice(i,1);n++}}
+ humans.forEach(h=>{if(Math.hypot(h.x-x,h.y-y)<r)h.hp-=RI(8,25)});cows.forEach(c=>{if(Math.hypot(c.x-x,c.y-y)<r)c.hp-=RI(8,25)});
+ trees.filter(t=>Math.hypot(t.x-x,t.y-y)<r&&Math.random()<.3).forEach(removeTree);
+ for(let yy=Math.max(0,(y-r)|0);yy<Math.min(H,y+r);yy++)for(let xx=Math.max(0,(x-r)|0);xx<Math.min(W,x+r);xx++)if(Math.hypot(xx+.5-x,yy+.5-y)<r&&map[yy*W+xx]===GRASS&&!occ[yy*W+xx]&&Math.random()<.08)setTile(xx,yy,DIRT);
+ say(`🌋 Terremoto: ${n} edificios destruidos.`)}
+function addRain(x,y,r,storm){rains.push({x,y,r,t:storm?12:8,storm,ls:0,gt:0})}
+function stepRain(dt){if(!rains.length)return;
+ for(const z of rains){z.t-=dt;
+  if(!z.storm&&fires.length)fires=fires.filter(f=>{if(Math.hypot(f.x-z.x,f.y-z.y)<z.r){fireAt[f.j]=null;return false}return true});
+  z.gt-=dt;if(z.gt<=0){z.gt=.5;coolLavaIn(z.x,z.y,z.r);for(let i=0;i<Math.ceil(z.r*z.r/30);i++){const a=R(0,6.28),d=Math.sqrt(Math.random())*z.r,x=(z.x+Math.cos(a)*d)|0,y=(z.y+Math.sin(a)*d)|0;if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(map[j]===DIRT&&Math.random()<.5)setTile(x,y,GRASS);else if(map[j]===GRASS&&!treeAt[j]&&!occ[j]&&Math.random()<.04)addTree(x,y)}}
+  if(z.storm){z.ls-=dt;if(z.ls<=0){z.ls=R(.4,1);const a=R(0,6.28),d=Math.sqrt(Math.random())*z.r,x=z.x+Math.cos(a)*d,y=z.y+Math.sin(a)*d;shots.push({x1:x,y1:y-14,x2:x,y2:y+3,t:.2});
+   humans.forEach(h=>{if(Math.hypot(h.x-x,h.y-y)<1.6)h.hp-=RI(20,35)});cows.forEach(c=>{if(Math.hypot(c.x-x,c.y-y)<1.6)c.hp-=RI(20,35)});ignite(x,y)}}}
+ rains=rains.filter(z=>z.t>0)}
+function updatePrices(){for(const r in BASEP){let sup=0;kingdoms.forEach(k=>sup+=k[r]||0);const tg=Math.max(1,kingdoms.length*TGT[r]);price[r]=+(BASEP[r]*Math.max(.4,Math.min(3,tg/(sup+tg*.3)))).toFixed(2)}}
+function trade(){updatePrices();let n=0;
+ for(const a of kingdoms)for(const b of kingdoms){if(a===b||a.war===b.id||b.war===a.id||a.race==='bandit'||b.race==='bandit'||Math.hypot(a.x-b.x,a.y-b.y)>130)continue;
+  if(!(landPath(a,b)||(a.ports.length&&b.ports.length)))continue;
+  for(const r in BASEP)if(a[r]>TGT[r]*1.5&&b[r]<TGT[r]){const amt=Math.min(40,Math.floor(a[r]-TGT[r]*1.2)),cost=amt*price[r];if(amt>0&&b.coin>=cost){a[r]-=amt;b[r]+=amt;b.coin-=cost;a.coin+=cost;a.stat.trades++;b.stat.trades++;n++}}}
+ if(n&&Math.random()<.5)say(`💰 Comercio: ${n} intercambios entre reinos.`)}
+function setLava(x,y,src){const j=y*W+x;if(x<0||y<0||x>=W||y>=H||map[j]===LAVA||WET[map[j]])return;setTile(x,y,LAVA);lava.push({j,src,t:R(25,50)});const tr=treeAt[j];if(tr)removeTree(tr);if(occ[j])destroyBuildingAt(j,'lava');const o=oreAt[j];if(o)removeOre(o)}
+function destroyBuildingAt(j,why){for(const k of kingdoms)for(const arr of[k.houses,k.mills,k.ports,k.libs,k.ind]){const i=arr.findIndex(b=>((b.y|0)*W+(b.x|0))===j);if(i>=0){arr.splice(i,1);occ[j]=0;say(`🌋 La ${why} destruyó un edificio de ${k.name}.`);return}}occ[j]=0}
+function coolLavaIn(x,y,r){if(!lava.length)return;lava=lava.filter(e=>{const lx=e.j%W+.5,ly=((e.j/W)|0)+.5;if(Math.hypot(lx-x,ly-y)<r){setTile(e.j%W,(e.j/W)|0,OBS);return false}return true})}
+function stepLava(dt){lavaT+=dt;if(lavaT<1)return;lavaT=0;
+ for(let i=lava.length-1;i>=0;i--){const e=lava[i],x=e.j%W,y=(e.j/W)|0;let cool=false;
+  for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;if(WET[map[nj]])cool=true;else if(Math.random()<.15&&(treeAt[nj]||occ[nj]||map[nj]===GRASS))ignite(nx,ny)}
+  if(!cool&&!e.src){e.t-=1;if(e.t<=0)cool=true}
+  if(cool){setTile(x,y,OBS);lava.splice(i,1);continue}
+  if(e.src&&Math.random()<.04){const[dx,dy]=D4[RI(0,3)],nx=x+dx,ny=y+dy;if(nx>0&&ny>0&&nx<W-1&&ny<H-1){const t=map[ny*W+nx];if(t===GRASS||t===DIRT||t===SAND||t===HILL||t===OBS){setLava(nx,ny,false);if(Math.random()<.1)say('🌋 Una erupción hace fluir lava.')}}}}}
+function declareWar(a,b){if(net.role==='guest'){netCmd({c:'war',a:a.id,b:b.id});return}if(a.ally===b.id){a.ally=b.ally=null}a.war=b.id;b.war=a.id;a.wt=b.wt=100;say(`⚔ <b style="color:${a.color}">${a.name}</b> declara la guerra a <b style="color:${b.color}">${b.name}</b>.`);
+ [[a,b],[b,a]].forEach(([x,o])=>{const al=kingdoms.find(z=>z.id===x.ally);if(al&&al!==o&&al.war==null){al.war=o.id;al.wt=100;say(`🤝 ${al.name} acude en ayuda de ${x.name} contra ${o.name}.`)}})}
+function makeAlly(a,b){if(net.role==='guest'){netCmd({c:'ally',a:a.id,b:b.id});return}a.ally=b.id;b.ally=a.id;say(`🤝 <b style="color:${a.color}">${a.name}</b> y <b style="color:${b.color}">${b.name}</b> firman una alianza.`)}
+function landPath(a,b){const n=Math.ceil(Math.hypot(a.x-b.x,a.y-b.y)/2);for(let i=0;i<=n;i++){const x=a.x+(b.x-a.x)*i/n,y=a.y+(b.y-a.y)*i/n;if(BLOCK[map[(y|0)*W+(x|0)]])return false}return true}
+function gameOver(){document.getElementById('overt').textContent='👑 Tu reino '+(player?player.name:'')+' ha caído';document.getElementById('over').style.display='flex'}
+function surrender(E,K){if(E===player)gameOver();humans.forEach(h=>{if(h.k===E.id)h.k=K.id});kingdoms.splice(kingdoms.indexOf(E),1);K.war=null;K.pc=120;say(`🏳 <b>${E.name}</b> se rinde y pasa a formar parte de <b style="color:${K.color}">${K.name}</b>.`)}
+function killHuman(h,why){h.dead=true;const k=kOf(h);if(k&&k.stat)k.stat.died++;if(why)say(`${RACE[h.race||'human'].e} ${RACE[h.race||'human'].n} ${k?'de '+k.name:''} murió (${why}) a los ${h.age|0} años.`)}
+
+function thinkHuman(h){
+ const K=kOf(h),adult=h.age>=16;h.task=null;h.tg=null;h.inCave=false;
+ for(const c of caves)if(!c.found&&Math.abs(c.x-h.x)<3&&Math.abs(c.y-h.y)<3){c.found=true;say(`🕳 ${RACE[h.race].n}${K?' de '+K.name:''} descubrió una cueva con materiales ocultos.`)}
+ if(adult){const hz=nearest(cows,h,h.role==='soldier'?12:7,o=>o.hp>0&&ANIM[o.kind].host);if(hz){h.task='fight';h.tg=hz;return}}
+ if(adult&&K&&(K.war!=null||kwarIn[K.id])){const e=nearest(humans,h,h.role==='soldier'?25:8,o=>!o.dead&&o.k!=null&&(o.k===K.war||kwar[o.k]===K.id));if(e){h.task='fight';h.tg=e;return}}
+ if(h.hunger<35){
+  if(K&&K.food>=1&&(!adult||h.hunger<15)){K.food-=1;h.hunger=Math.min(100,h.hunger+45);return}
+  if(adult){const c=nearest(cows,h,RR(45),o=>o.hp>0&&ANIM[o.kind].hunt);if(c){h.task='hunt';h.tg=c;return}}
+  if(K&&K.food>=1){K.food-=1;h.hunger=Math.min(100,h.hunger+45);return}
+ }
+ if(!K){let nk=null,nd=1e9;kingdoms.forEach(k=>{const d=Math.hypot(k.x-h.x,k.y-h.y);if(d<kRadius(k)+8&&d<nd&&k.race===h.race){nd=d;nk=k}});if(nk){h.task='join';h.tg=nk;return}}
+ if(K&&K.war==null&&!kwarIn[K.id]&&!h.ex&&Math.hypot(h.x-K.x,h.y-K.y)>RR(70)+10){h.task='home';h.tg=K;return}
+ if(!adult){h.task='wander';return}
+ if(K){
+  if(h.role==='soldier'&&K.war!=null&&h.hunger>30){const E=kingdoms.find(x=>x.id===K.war);if(E){h.task='march';h.tg=E;return}}
+  if(K.order&&(!K.order.by||K.order.by===h||K.order.by.dead||K.order.by.k!==K.id||!humans.includes(K.order.by))){K.order.by=h;h.task='build';h.tg=K.order;return}
+  if(h.iq>=95&&K.libs.length&&K.wood>=20&&K.books<2500&&Math.random()<.5){h.task='write';h.tg=K.libs[RI(0,K.libs.length-1)];return}
+  if(K.focus==='food'&&K.food<400){const c=nearest(cows,h,RR(45),o=>o.hp>0&&ANIM[o.kind].hunt);if(c){h.task='hunt';h.tg=c;return}}
+  if(h.ex&&Math.random()<.35){const a=R(0,6.28),r=R(10,RR(70)),x=K.x+Math.cos(a)*r,y=K.y+Math.sin(a)*r;if(x>2&&y>2&&x<W-2&&y<H-2&&!BLOCK[map[(y|0)*W+(x|0)]]){h.task='explore';h.etx=x;h.ety=y;return}}
+  {const cneed=CMK.filter(m=>K[m]<30);if(cneed.length&&(h.miner||h.ex)&&Math.random()<.5){const c=nearest(caves,h,RR(70),x=>x.found&&cneed.some(m=>(x.mat[m]||0)>0));if(c){h.task='cave';h.tg=c;return}}}
+  {const need=MNEED.filter(([r,v])=>K[r]<v).map(x=>x[0]);if(need.length&&(h.miner||K.focus==='mine')&&K.focus!=='wood'){const want=need[RI(0,need.length-1)],o=nearest(ores,h,RR(60),x=>x.t===want)||nearest(ores,h,RR(60),x=>need.includes(x.t));if(o){h.task='mine';h.tg=o;return}}}
+  if(K.wood<(K.focus==='wood'?1200:150)||K.pine<12||K.oak<30||K.bam<6){
+   const d=nearest(drops,h,RR(40));if(d){h.task='pick';h.tg=d;return}
+   const wsp=K.mag<4?'magic':K.pine<12?'pine':K.bam<6?'bamboo':K.oak<30?'oak':null,t=(wsp&&nearest(trees,h,RR(45),x=>x.sp===wsp))||nearest(trees,h,RR(45));if(t){h.task='chop';h.tg=t;return}}
+  h.task='wander';return}
+ // sin reino: fundar uno si hay otro adulto sin reino cerca
+ const o=nearest(humans,h,6,x=>!x.dead&&x.k==null&&x.age>=16&&x.race===h.race);
+ if(o){const grp=humans.filter(x=>x.k==null&&dist(x,h)<8&&x.race===h.race);makeKingdom(h.x,h.y,grp);return}
+ const c=h.hunger<50&&nearest(cows,h,RR(45),o=>o.hp>0&&ANIM[o.kind].hunt);if(c){h.task='hunt';h.tg=c;return}
+ h.task='wander'}
+
+function updateHuman(h,dt){
+ h.age+=dt/YEAR;h.hunger-=dt*1.1;h.cd-=dt;h.bc-=dt;
+ const m=maxHpOf(h);if(m!==h.max){h.hp=Math.min(h.hp*m/h.max,m);h.max=m}
+ if(h.hunger<=0){h.hunger=0;h.hp-=dt*1.5}else if(h.hunger>50&&h.hp<h.max)h.hp=Math.min(h.max,h.hp+dt*.6);
+ if(h.hp<=0)return killHuman(h,h.hunger<=0?'hambre':'heridas');
+ if(h.age>=RACE[h.race].max)return killHuman(h,'vejez');
+ h.th-=dt;if(h.th<=0){h.th=R(.3,.6);thinkHuman(h)}
+ if(DROWN[map[(h.y|0)*W+(h.x|0)]])h.hp-=dt*8;{const im=MUT[h.mut]&&MUT[h.mut].fireImm;if(!im&&fireAt[(h.y|0)*W+(h.x|0)])h.hp-=dt*10;if(!im&&map[(h.y|0)*W+(h.x|0)]===LAVA)h.hp-=dt*40}
+ if(h.mut==='magic'&&h.hp<h.max)h.hp=Math.min(h.max,h.hp+dt*.6);
+ if(h.sk>1.5){h.sk=0;h.task='wander';h.tg=null;h.th=3;h.wt=0}
+ const K=kOf(h),sp=(h.age<16?1.8:2.2)*RACE[h.race].spd*((MUT[h.mut]&&MUT[h.mut].spd)||1),tg=h.tg;
+ switch(h.task){
+ case 'fight':case 'hunt':{
+  if(!tg||tg.dead||tg.hp<=0||tg.aboard){h.task=null;h.th=0;break}
+  const mg=h.mut==='magic'&&h.task==='fight',bow=(h.tool==='bow'||mg)&&h.task==='fight',rg=mg?6:bow?5:1,dd=Math.hypot(tg.x-h.x,tg.y-h.y);
+  if(dd>rg-.4)moveTo(h,tg.x,tg.y,sp*1.1,dt);
+  if(dd<rg&&h.cd<=0&&h.age>=16){h.cd=bow?1.1:.8;const dmg=RI(3,6)+RACE[h.race].dmg+(h.tool==='sword'&&h.task==='fight'?3:0)+((MUT[h.mut]&&MUT[h.mut].dmg)||0)+(mg?2:0)+(K&&K.know>=4?2:K&&K.know>=2?1:0);tg.hp-=dmg;if(h.mut==='fire'&&Math.random()<.3)ignite(tg.x,tg.y,true);if(bow)shots.push({x1:h.x,y1:h.y,x2:tg.x,y2:tg.y,t:.2,c:mg?'#c58cff':null});tg.flee=3;tg.fx=h.x;tg.fy=h.y;
+   if(tg.hp<=0){if(tg.kind){const ix=cows.indexOf(tg);if(ix>=0)cows.splice(ix,1);const f=ANIM[tg.kind].food;if(h.task==='hunt')h.hunger=Math.min(100,h.hunger+15+f*15);if(K)K.food+=f||2;h.task=null;h.th=0}else{killHuman(tg,'combate');if(K&&K.stat)K.stat.kills++}}}
+  break}
+ case 'mine':{
+  if(!tg||tg.n<=0||!ores.includes(tg)){h.task=null;h.th=0;break}
+  if(moveTo(h,tg.x,tg.y+.4,sp,dt)<.8){h.bt+=dt;if(h.bt>Math.max(.5,150/(h.iq||100))){h.bt=0;tg.n--;if(K)K[tg.t]+=1;if(tg.n<=0){removeOre(tg);h.task=null;h.th=0}}}
+  break}
+ case 'march':{const E=tg;if(!E||!kingdoms.includes(E)||!K||K.war!==E.id){h.task=null;h.th=0;break}
+  if(moveTo(h,E.x,E.y,sp,dt)<3){h.bt+=dt;if(h.bt>2.5){h.bt=0;const b=E.houses.length?E.houses.pop():E.mills.length?E.mills.pop():E.ports.length?E.ports.pop():E.libs.length?E.libs.pop():null;
+   if(b){occ[(b.y|0)*W+(b.x|0)]=0;K.wood+=3;if(K.race==='bandit')K.food+=20;{const lc=Math.floor((E.coin||0)*.1);E.coin-=lc;K.coin+=lc}say(`💥 ${K.name} destruyó un edificio de ${E.name}.`)}else{surrender(E,K);h.task=null}}}
+  break}
+ case 'join':{if(!tg||!kingdoms.includes(tg)){h.task=null;h.th=0;break}if(moveTo(h,tg.x,tg.y,sp,dt)<3){h.k=tg.id;h.task=null;h.th=0}break}
+ case 'chop':{
+  if(!tg||!treeAt[(tg.y|0)*W+(tg.x|0)]){h.task=null;h.th=0;break}
+  if(moveTo(h,tg.x,tg.y+.5,sp,dt)<.8){tg.hp-=dt*(h.tool==='axe'?6:3)*((h.iq||100)/100);if(tg.hp<=0){removeTree(tg);drops.push({x:tg.x,y:tg.y,n:RI(WOOD[tg.sp||'oak'].drop[0],WOOD[tg.sp||'oak'].drop[1]),sp:tg.sp});h.task=null;h.th=0}}
+  break}
+ case 'write':{const L=tg;if(!L||!K||!K.libs.includes(L)){h.task=null;h.th=0;break}
+  if(moveTo(h,L.x,L.y+.6,sp,dt)<.9){h.bt+=dt;if(h.bt>Math.max(1.2,500/(h.iq||100))){h.bt=0;if(K.wood>=3){K.wood-=3;K.books+=h.mut==='genius'?2:1}h.task=null;h.th=0}}
+  break}
+ case 'home':{if(!tg||!kingdoms.includes(tg)){h.task=null;h.th=0;break}if(moveTo(h,tg.x,tg.y,sp,dt)<RR(40)){h.task=null;h.th=0}break}
+ case 'explore':{if(moveTo(h,h.etx,h.ety,sp,dt)<1.5){h.task=null;h.th=0}break}
+ case 'cave':{const c=tg;if(!c||!K||!CMK.some(m=>(c.mat[m]||0)>0)){h.task=null;h.th=0;break}
+  if(moveTo(h,c.x,c.y+.4,sp,dt)<.8){h.inCave=true;h.bt+=dt;if(h.bt>Math.max(1,300/(h.iq||100))){h.bt=0;const op=CMK.filter(m=>(c.mat[m]||0)>0),pf=op.filter(m=>K[m]<30),ar=pf.length?pf:op,m=ar[RI(0,ar.length-1)];c.mat[m]--;K[m]+=1;
+   if(Math.random()<.04){h.hp-=RI(10,25);say('🪨 Un derrumbe en una cueva hirió a un minero.')}if(Math.random()<.2||K[m]>=40){h.task=null;h.th=0}}}
+  break}
+ case 'pick':{
+  if(!tg||!drops.includes(tg)){h.task=null;h.th=0;break}
+  if(moveTo(h,tg.x,tg.y,sp,dt)<.7){if(K){K.wood+=tg.n;K[WOOD[tg.sp||'oak'].k]+=tg.n}drops.splice(drops.indexOf(tg),1);h.task=null;h.th=0}
+  break}
+ case 'build':{
+  const o=tg;if(!K||K.order!==o){h.task=null;h.th=0;break}
+  if(moveTo(h,o.x,o.y+.6,sp,dt)<.8){h.bt+=dt;if(h.bt>Math.max(.8,300/(h.iq||100)/(1+.08*(K.know||0)))){h.bt=0;if(o.type==='upgrade')doUpgrade(K,o);else if(IND[o.type])doInd(K,o);else{const c=o.type==='house'?8:o.type==='port'?25:o.type==='library'?10:[12,20,30][o.size-1],ci=o.type==='mill'&&o.size===3?4:0,cs=o.type==='library'?6:0;
+    if(K.wood>=c&&K.iron>=ci&&K.stone>=cs&&(o.type!=='library'||K.oak>=6)&&!occ[(o.y|0)*W+(o.x|0)]&&!treeAt[(o.y|0)*W+(o.x|0)]){K.wood-=c;K.iron-=ci;K.stone-=cs;if(o.type==='library')K.oak-=6;occ[(o.y|0)*W+(o.x|0)]=1;(o.type==='house'?K.houses:o.type==='port'?K.ports:o.type==='library'?K.libs:K.mills).push({x:o.x,y:o.y,size:o.size||1,lv:1,wx:o.wx,wy:o.wy,cd:20});say(`${K.name} construyó ${o.type==='house'?'una casa':o.type==='port'?'un puerto ⚓':o.type==='library'?'una biblioteca 📖':'un molino '+['pequeño (10 comida/año)','mediano (15 comida/año)','grande (25 comida/año)'][o.size-1]}.`)}}
+    K.order=null;h.task=null;h.th=0}}
+  break}
+ default:wander(h,K,(K?14:25)*EXP,sp*.5*(.4+EXP*.6),dt)}
+}
+function updateKingdom(k,dt){
+ k.ot-=dt;
+ if(k.ot<=0){k.ot=2;
+  const pop=humans.filter(h=>h.k===k.id&&!h.dead);
+  if(!pop.length){kingdoms.splice(kingdoms.indexOf(k),1);[...k.houses,...k.mills,...k.ports,...k.libs,...k.ind].forEach(b=>occ[(b.y|0)*W+(b.x|0)]=0);say(`El reino de ${k.name} ha caído.`);if(k===player)gameOver();return}
+  autoVeh(k);
+  if(k.ai!==false&&road&&(k.rt=(k.rt===undefined?R(15,40):k.rt)-2)<=0){k.rt=R(18,40);aiRoads(k)}
+  k.pop=pop.length;k.cap=6+k.houses.reduce((a,b)=>a+HCAP[(b.lv||1)-1],0);
+  {const uc=upgradeCand(k);if(!k.order&&k.ai!==false&&uc&&(k.pop>=k.cap-1||Math.random()<.5))k.order={type:'upgrade',x:uc.x,y:uc.y,by:null,h:uc,size:0}}
+  if(!k.order&&k.queue.length)k.order=k.queue.shift();
+  if(!k.order&&k.ai!==false){const type=indType(k)||((k.pop>=k.cap-1&&k.wood>=8)?'house':(k.houses.length>=1&&k.mills.length<Math.ceil(k.houses.length/2)&&k.wood>=12)?'mill':(k.houses.length>=2&&k.libs.length<(k.pop>=40?2:1)&&k.oak>=6&&k.stone>=6&&k.wood>=10)?'library':(k.houses.length>=3&&k.ports.length<(k.pop>=45?2:1)&&k.wood>=30&&k.war==null&&k.race!=='bandit')?'port':null);
+   if(type==='port')portOrder(k);else if(type)for(let i=0;i<90;i++){const a=R(0,6.28),sp=(type==='house'||IND[type])?(i<60?4:i<80?3:2):0,r=(type==='house'||IND[type])?R(3.5,Math.max(8,kRadius(k)-1.5)):R(2.5,11),x=Math.floor(k.x+Math.cos(a)*r),y=Math.floor(k.y+Math.sin(a)*r);
+    if(sp&&(x<1||y<1||x>=W||y>=H||kingdoms[owner[y*W+x]]!==k||[...k.houses,...k.mills,...k.libs,...k.ind].some(b=>Math.hypot(b.x-x-.5,b.y-y-.5)<sp)))continue;
+    if(x>1&&y>1&&x<W-1&&y<H-1&&!occ[y*W+x]&&!treeAt[y*W+x]&&map[y*W+x]!==SAND&&!BLOCK[map[y*W+x]]&&!WET[map[y*W+x]]&&Math.hypot(x+.5-k.x,y+.5-k.y)>2){k.order={type,x:x+.5,y:y+.5,by:null,size:type==='mill'?(k.wood>=40&&k.iron>=4?3:k.wood>=25?2:1):0};break}}}
+  k.ports.forEach(p=>{p.cd-=2;if(p.cd<=0){p.cd=45;if(k.pop>=25&&k.food>=30&&k.wood>=30&&k.pine>=10&&ships.length<3&&kingdoms.length<14&&k.war==null&&k.ai!==false&&launchShip(k,p))p.cd=90}});
+  {const kn=k.books>=100?5:k.books>=50?4:k.books>=20?3:k.books>=5?2:k.books>=1?1:0;if(kn>(k.know||0))say(`📚 ${k.name} alcanza conocimiento nivel ${kn}.`);k.know=kn}
+  k.coin+=pop.filter(h=>h.age>=16).length*.25;if(k.gold>40){k.gold-=10;k.coin+=100}
+  if(k.know>=2)pop.forEach(h=>{if(h.age>=6&&Math.random()<.01*k.know&&(h.iq||100)<180)h.iq=(h.iq||100)+1});
+  // fragua
+  for(const h of pop){if(h.age<16||h.tool)continue;
+   if(h.role==='soldier'){if(h.race==='elf')h.tool='bow';else if(k.iron>=14){k.iron-=2;h.tool='sword'}else if(k.gold>=1&&k.bam>=2){k.gold-=1;k.bam-=2;k.wood-=2;h.tool='bow'}}
+   else if(k.iron>=14&&k.wood>=2){k.iron-=1;k.wood-=2;h.tool='axe'}}
+  // guerra
+  if(k.war!=null){const E=kingdoms.find(x=>x.id===k.war);k.wt-=2;if(!E||k.wt<=0){if(E&&E.war===k.id){E.war=null;E.pc=E.race==='bandit'?40:100}k.war=null;k.pc=k.race==='bandit'?40:100;if(E)say(`🕊 Paz entre ${k.name} y ${E.name}.`)}}
+  else{k.pc-=2;const armed=pop.filter(h=>h.age>=16&&h.role==='soldier'&&h.tool).length;
+   const bd=k.race==='bandit';if(k.ai!==false&&k.pc<=0&&k.pop>=(bd?6:10)&&(armed>=2||bd)){const E=nearest(kingdoms,k,130,x=>x.war==null&&x.id!==k.ally&&(x.pop||0)>=3&&landPath(k,x));if(E&&Math.random()<(bd?.8:E.race!==k.race?.45:.25))declareWar(k,E)}}
+  if(k.ally!=null&&!kingdoms.some(z=>z.id===k.ally))k.ally=null;
+  k.ac-=2;if(k.ai!==false&&k.ally==null&&k.war==null&&k.ac<=0&&k.race!=='bandit'){k.ac=R(40,90);const E=nearest(kingdoms,k,130,x=>x.ally==null&&x.war==null&&x.race!=='bandit'&&x.ai!==false&&(x.pop||0)>=6);if(E&&Math.random()<(E.race===k.race?.5:.15))makeAlly(k,E)}
+  if(k.ally!=null){const A=kingdoms.find(z=>z.id===k.ally);if(A&&k.food>600&&A.food<100){k.food-=100;A.food+=100}}
+  // nacimientos
+  if(k.pop<k.cap&&k.food>=1){const f=pop.find(h=>h.sex==='F'&&h.age>=18&&h.age<=55&&h.bc<=0);const m=f&&pop.find(h=>h.sex==='M'&&h.age>=18&&h.age<=75&&dist(h,f)<30);
+   if(f&&m&&Math.random()<.8){f.bc=RACE[f.race].bc;k.food-=1;const nb=addHuman(f.x,f.y,0,k.id,f.race,f);k.stat.born++;if(nb.mut)say(`🧬 Nació un bebé mutante ${MUT[nb.mut].e} ${MUT[nb.mut].n} en ${k.name}.`);say(`👶 Nació un bebé ${RACE[f.race].e} en ${k.name} (pob. ${k.pop+1}).`)}}
+ }
+ k.food+=k.mills.reduce((a,m)=>a+[10,15,25][(m.size||1)-1],0)*(1+.1*(k.know||0))*dt/YEAR;if(k.food>2500)k.food=2500;if(k.wood>2500)k.wood=2500;if(k.iron>2500)k.iron=2500;if(k.gold>2500)k.gold=2500;for(const r of['stone','coal','gem','oak','pine','bam','mag','books',...CMK])if(k[r]>2500)k[r]=2500;if(k.coin>99999)k.coin=99999
+}
+function updateCow(c,dt){
+ const A=ANIM[c.kind],sp=A.spd;
+ if(DROWN[map[(c.y|0)*W+(c.x|0)]])c.hp-=dt*8;if(fireAt[(c.y|0)*W+(c.x|0)])c.hp-=dt*10;if(map[(c.y|0)*W+(c.x|0)]===LAVA)c.hp-=dt*40;
+ if(c.sk>1){c.sk=0;c.wt=0}
+ c.cd-=dt;c.th-=dt;c.bt-=dt;if(c.hp<c.max&&c.hp>0)c.hp=Math.min(c.max,c.hp+dt*.1);
+ if(c.flee>0&&!A.host){c.flee-=dt;const dx=c.x-c.fx,dy=c.y-c.fy,d=Math.hypot(dx,dy)||1;moveTo(c,c.x+dx/d*3,c.y+dy/d*3,sp*2.2,dt);return}
+ if(A.pred){
+  if(c.th<=0){c.th=R(.4,.8);let b=null;if(A.host)b=nearest(humans,c,c.kind==='bear'?8:12,o=>!o.dead);if(!b)b=nearest(cows,c,A.host?14:10,o=>o!==c&&o.hp>0&&A.pred.includes(o.kind));c.tg=b}
+  const t=c.tg;if(t&&(t.hp<=0||t.dead||t.aboard))c.tg=null;
+  if(c.tg){const d=moveTo(c,t.x,t.y,sp*1.5,dt);
+   if(d<1&&c.cd<=0){c.cd=1;t.hp-=RI(A.dmg[0],A.dmg[1]);if(t.kind){t.flee=3;t.fx=c.x;t.fy=c.y;if(t.hp<=0)c.hp=Math.min(c.max,c.hp+8)}else if(t.hp<=0)killHuman(t,'ataque de '+ANAME[c.kind].toLowerCase())}}
+  else wander(c,null,8,sp,dt)}
+ else if(c.kind==='dog'){if(c.th<=0){c.th=1;c.tg=nearest(humans,c,15)}if(c.tg&&!c.tg.dead&&Math.hypot(c.tg.x-c.x,c.tg.y-c.y)>2.5)moveTo(c,c.tg.x,c.tg.y,sp*1.5,dt);else wander(c,null,6,sp,dt)}
+ else wander(c,null,6,sp,dt);
+ if(c.bt<=0){c.bt=R(A.br[0],A.br[1]);const tl=map[(c.y|0)*W+(c.x|0)];if((A.pred?!BLOCK[tl]&&!WET[tl]:tl===GRASS)&&(kc[c.kind]||0)<W*H/A.cap)addAnimal(c.x+R(-1,1),c.y+R(-1,1),c.kind)}
+}
+function kRadius(k){return 9+k.houses.length*3+k.mills.length*2}
+function hexRGB(h){return[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}
+function calcTerritory(){
+ kwar={};kwarIn={};kingdoms.forEach(k=>{if(k.war!=null){kwar[k.id]=k.war;kwarIn[k.war]=true}});
+ owner.fill(-1);bestD.fill(1e9);
+ kingdoms.forEach((k,i)=>{const r=kRadius(k),sj=Math.min(H-1,Math.max(0,k.y|0))*W+Math.min(W-1,Math.max(0,k.x|0));if(WET[map[sj]])return;
+  tst++;let qh=0,qt=0;tq[qt++]=sj;tmark[sj]=tst;
+  while(qh<qt){const j=tq[qh++],x=j%W,y=(j/W)|0,d=Math.hypot(x+.5-k.x,y+.5-k.y);if(d<bestD[j]){bestD[j]=d;owner[j]=i}
+   for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;if(tmark[nj]!==tst&&!WET[map[nj]]&&Math.hypot(nx+.5-k.x,ny+.5-k.y)<r){tmark[nj]=tst;tq[qt++]=nj}}}});
+ const px=terrImg.data;px.fill(0);const cols=kingdoms.map(k=>hexRGB(k.color));
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const j=y*W+x,o=owner[j];if(o<0)continue;const c=cols[o],p=j*4;
+  const edge=x===0||owner[j-1]!==o||x===W-1||owner[j+1]!==o||y===0||owner[j-W]!==o||y===H-1||owner[j+W]!==o;
+  px[p]=c[0];px[p+1]=c[1];px[p+2]=c[2];px[p+3]=edge?170:50}
+ tc.putImageData(terrImg,0,0)}
+let acc=0,bT=0;
+function step(dt){
+ time+=dt;shake=Math.max(0,shake-dt);stepFires(dt);stepRain(dt);stepLava(dt);tT+=dt;if(tT>8){tT=0;trade()}
+ stepShips(dt);stepVeh(dt);humans.forEach(h=>updateHuman(h,dt));humans=humans.filter(h=>!h.dead);
+ cows.forEach(c=>updateCow(c,dt));cows=cows.filter(c=>c.hp>0);shots=shots.filter(a=>(a.t-=dt)>0);
+ [...kingdoms].forEach(k=>updateKingdom(k,dt));
+ terrT+=dt;if(terrT>1){terrT=0;calcTerritory();kc={};cows.forEach(c=>kc[c.kind]=(kc[c.kind]||0)+1)}
+ bT=(typeof bT==='undefined'?0:bT)+dt;if(bT>3){bT=0;if(humans.length<300)humans.filter(h=>h.k==null&&h.sex==='F'&&h.age>=18&&h.age<=55&&h.bc<=0&&h.hunger>40).forEach(f=>{const m=humans.find(o=>o.k==null&&o.race===f.race&&o.sex==='M'&&o.age>=18&&o.age<=75&&dist(o,f)<6);if(m&&Math.random()<.5){f.bc=15;addHuman(f.x,f.y,0,null,f.race,f);say('👶 Nació un bebé sin reino.')}})}
+ acc+=dt;if(acc>.5){acc=0;
+  for(let i=0;i<Math.ceil(W*H/700);i++){const x=RI(1,W-2),y=RI(1,H-2);if(map[y*W+x]===DIRT&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>map[(y+b)*W+x+a]===GRASS)&&Math.random()<.3)setTile(x,y,GRASS)}
+  if(trees.length<W*H/40&&trees.length>0&&Math.random()<.6){const t=trees[RI(0,trees.length-1)],x=Math.floor(t.x+R(-3,3)),y=Math.floor(t.y+R(-3,3));if(x>0&&y>0&&x<W&&y<H&&map[y*W+x]===GRASS)addTree(x,y)}
+ }
+}
+function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0b1a33';ctx.fillRect(0,0,cv.width,cv.height);
+ const sc=cam.z/T;ctx.setTransform(sc,0,0,sc,-cam.x*cam.z,-cam.y*cam.z);if(shake>0)ctx.translate((Math.random()-.5)*shake*8,(Math.random()-.5)*shake*8);
+ const vx0=cam.x-2,vx1=cam.x+cv.width/cam.z+2,vy0=cam.y-2,vy1=cam.y+cv.height/cam.z+2,vis=o=>o.x>vx0&&o.x<vx1&&o.y>vy0&&o.y<vy1;
+ ctx.imageSmoothingEnabled=sc<1;ctx.drawImage(terr,0,0);ctx.imageSmoothingEnabled=false;ctx.drawImage(terrCv,0,0,W*T,H*T);ctx.drawImage(roadCv,0,0);
+ trees.forEach(t=>{if(!vis(t))return;const x=t.x*T,y=t.y*T;
+  if(t.sp==='pine'){ctx.fillStyle='#4a3320';ctx.fillRect(x-1,y,2,4);ctx.fillStyle='#16584a';ctx.beginPath();ctx.moveTo(x-4*t.s,y+1);ctx.lineTo(x,y-9*t.s);ctx.lineTo(x+4*t.s,y+1);ctx.fill();ctx.fillStyle='#1f7a63';ctx.beginPath();ctx.moveTo(x-3*t.s,y-3);ctx.lineTo(x,y-9*t.s);ctx.lineTo(x+3*t.s,y-3);ctx.fill()}
+  else if(t.sp==='bamboo'){ctx.fillStyle='#8ccf5a';ctx.fillRect(x-2,y-8,1.2,10);ctx.fillRect(x,y-10,1.2,12);ctx.fillRect(x+2,y-7,1.2,9);ctx.fillStyle='#5a9a34';ctx.fillRect(x-2,y-4,1.2,.8);ctx.fillRect(x,y-6,1.2,.8)}
+  else if(t.sp==='magic'){ctx.fillStyle='#4a2a6b';ctx.fillRect(x-1,y,2,4);ctx.fillStyle='#9b5de5';ctx.beginPath();ctx.arc(x,y-1,4.5*t.s,0,6.3);ctx.fill();ctx.fillStyle='#e0c3ff';ctx.fillRect(x-1+Math.sin(time*3+x)*2,y-3,1.5,1.5)}
+  else{ctx.fillStyle='#5b3a1e';ctx.fillRect(x-1,y,2,4);ctx.fillStyle='#1f6b2a';ctx.beginPath();ctx.arc(x,y-1,4*t.s,0,6.3);ctx.fill();ctx.fillStyle='#2e8a3a';ctx.beginPath();ctx.arc(x-1,y-2,2.2,0,6.3);ctx.fill()}});
+ ores.forEach(o=>{if(!vis(o))return;const x=o.x*T,y=o.y*T;ctx.fillStyle=OC[o.t];ctx.strokeStyle='#222';ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(x-3,y+2);ctx.lineTo(x-1,y-3);ctx.lineTo(x+3,y-1);ctx.lineTo(x+3,y+3);ctx.closePath();ctx.fill();ctx.stroke()});
+ caves.forEach(c=>{if(!c.found||!vis(c))return;const x=c.x*T,y=c.y*T;ctx.fillStyle='#14110f';ctx.beginPath();ctx.ellipse(x,y,5,3.6,0,Math.PI,0);ctx.fill();ctx.fillRect(x-5,y,10,2);ctx.strokeStyle='#8b6f47';ctx.lineWidth=1;ctx.stroke()});
+ drops.forEach(d=>{if(!vis(d))return;ctx.fillStyle=({pine:'#3f7f66',bamboo:'#a9d36b',magic:'#b36bff'})[d.sp]||'#b07a3c';ctx.fillRect(d.x*T-3,d.y*T-1,6,3);ctx.fillStyle='#ffffff55';ctx.fillRect(d.x*T-3,d.y*T-1,6,1)});
+ kingdoms.forEach(k=>{
+  {const n=humans.filter(h=>h.k===k.id).length,fs=Math.max(10,10*T/cam.z),tx=k.x*T+4,ty=k.y*T-14-fs;ctx.font=`bold ${fs}px sans-serif`;ctx.textAlign='center';ctx.lineWidth=fs*.3;ctx.strokeStyle='#000c';ctx.fillStyle='#fff';const t=RACE[k.race||'human'].e+' '+k.name+(k.war!=null?' ⚔':'')+(k.ally!=null?' 🤝':'')+' · 👥 '+n;ctx.strokeText(t,tx,ty);ctx.fillText(t,tx,ty)}
+  k.houses.forEach(b=>{const lv=b.lv||1,z=[1,1.1,1.25,1.4][lv-1];ctx.save();ctx.translate(b.x*T,b.y*T);ctx.scale(z,z);ctx.fillStyle=['#e8dcc0','#b9b5ab','#8d96a8','#f5c518'][lv-1];ctx.fillRect(-4,-2,8,6);ctx.fillStyle=lv===4?'#fff':lv===3?'#3a3f4d':k.color;ctx.beginPath();ctx.moveTo(-5,-2);ctx.lineTo(0,-7);ctx.lineTo(5,-2);ctx.fill();if(lv>=2){ctx.fillStyle='#0006';ctx.fillRect(-1,1,2,3)}ctx.restore()});
+  k.mills.forEach(b=>{const a=time*2,z=[1,1.3,1.7][(b.size||1)-1];ctx.save();ctx.translate(b.x*T,b.y*T);ctx.scale(z,z);ctx.fillStyle='#cfc6b4';ctx.fillRect(-3,-3,6,8);ctx.strokeStyle='#fff';ctx.lineWidth=1.3;ctx.beginPath();for(let i=0;i<4;i++){const q=a+i*1.571;ctx.moveTo(0,-3);ctx.lineTo(Math.cos(q)*6,-3+Math.sin(q)*6)}ctx.stroke();ctx.fillStyle=k.color;ctx.fillRect(-3,3,6,2);ctx.restore()});
+  k.libs.forEach(b=>{const x=b.x*T,y=b.y*T;ctx.fillStyle='#6b4a2b';ctx.fillRect(x-5,y-3,10,7);ctx.fillStyle='#f2e6c8';ctx.fillRect(x-3,y-1,6,4);ctx.fillStyle=k.color;ctx.fillRect(x-5,y-5,10,2)});
+  k.ind.forEach(b=>{if(!vis(b))return;ctx.save();ctx.translate(b.x*T,b.y*T);
+   if(b.type==='shop'){ctx.fillStyle='#6d717c';ctx.fillRect(-5,-3,10,7);ctx.fillStyle='#3b3f49';ctx.fillRect(2,-8,3,6);ctx.fillStyle=k.color;ctx.fillRect(-5,-5,10,2);ctx.fillStyle='#c9ccd6';ctx.beginPath();ctx.arc(-1,1,2,0,6.3);ctx.fill()}
+   else if(b.type==='air'){ctx.fillStyle='#4a4d55';ctx.fillRect(-8,-1,16,4);ctx.fillStyle='#e8d35a';ctx.fillRect(-6,1,3,.8);ctx.fillRect(-1,1,3,.8);ctx.fillRect(4,1,3,.8);ctx.fillStyle='#8d96a8';ctx.fillRect(-7,-6,6,5);ctx.fillStyle=k.color;ctx.fillRect(-7,-7,6,1.5)}
+   else{ctx.fillStyle='#5a5f6b';ctx.fillRect(-4,-1,8,5);ctx.fillStyle='#9aa0ae';ctx.fillRect(-2,-9,4,9);ctx.fillStyle='#e63946';ctx.beginPath();ctx.moveTo(-2,-9);ctx.lineTo(0,-13);ctx.lineTo(2,-9);ctx.fill();ctx.fillStyle=k.color;ctx.fillRect(-4,-2,8,1.5)}
+   ctx.restore()});
+  const x=k.x*T,y=k.y*T;ctx.fillStyle='#333';ctx.fillRect(x,y-12,1.5,14);ctx.fillStyle=k.color;ctx.fillRect(x+1.5,y-12,8,5);
+  if(k.order){const o=k.order;ctx.strokeStyle='#fff8';ctx.setLineDash([2,2]);ctx.strokeRect(o.x*T-4,o.y*T-4,8,8);ctx.setLineDash([])}
+ });
+ cows.forEach(c=>{if(vis(c))drawAnimal(c)});
+ k_ports_draw();
+ cars.forEach(c=>{if(!vis(c))return;const k=kingdoms.find(z=>z.id===c.k);ctx.save();ctx.translate(c.x*T,c.y*T);ctx.rotate(c.ang||0);ctx.fillStyle=k?k.color:'#ccc';ctx.fillRect(-3,-1.8,6,3.6);ctx.fillStyle='#cfe8ff';ctx.fillRect(0,-1.2,2,2.4);ctx.fillStyle='#111';ctx.fillRect(-2.5,-2.3,1.6,.9);ctx.fillRect(1,-2.3,1.6,.9);ctx.fillRect(-2.5,1.4,1.6,.9);ctx.fillRect(1,1.4,1.6,.9);ctx.restore()});
+ planes.forEach(p=>{if(p.mode==='idle'||!vis(p))return;const k=kingdoms.find(z=>z.id===p.k);ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(p.x*T+3,p.y*T+7,4,1.6,0,0,6.3);ctx.fill();ctx.save();ctx.translate(p.x*T,p.y*T-6);ctx.rotate(p.ang||0);ctx.fillStyle='#e8eaf0';ctx.fillRect(-5,-1,10,2);ctx.fillRect(-1,-5,2.5,10);ctx.fillStyle=k?k.color:'#999';ctx.fillRect(-5,-1,2,2);ctx.restore()});
+ missiles.forEach(m=>{if(!vis(m))return;ctx.save();ctx.translate(m.x*T,m.y*T);ctx.rotate(m.ang||0);ctx.fillStyle='#ff9d2e';ctx.fillRect(-9,-1,5,2);ctx.fillStyle='#f2f2f2';ctx.fillRect(-4,-1.5,8,3);ctx.fillStyle='#e63946';ctx.beginPath();ctx.moveTo(4,-1.5);ctx.lineTo(7,0);ctx.lineTo(4,1.5);ctx.fill();ctx.restore()});
+ booms.forEach(b=>{const u=Math.min(1,b.t/1.2);ctx.globalAlpha=Math.max(0,1-u);ctx.fillStyle='#ffb03a';ctx.beginPath();ctx.arc(b.x*T,b.y*T,b.r*T*(.4+.6*u),0,6.3);ctx.fill();ctx.fillStyle='#fff3b0';ctx.beginPath();ctx.arc(b.x*T,b.y*T,b.r*T*(.2+.3*u),0,6.3);ctx.fill();ctx.globalAlpha=1});
+ rains.forEach(z=>{if(z.x+z.r<cam.x||z.x-z.r>cam.x+cv.width/cam.z||z.y+z.r<cam.y||z.y-z.r>cam.y+cv.height/cam.z)return;ctx.fillStyle=z.storm?'rgba(30,40,70,.28)':'rgba(120,160,220,.18)';ctx.beginPath();ctx.arc(z.x*T,z.y*T,z.r*T,0,6.3);ctx.fill();ctx.strokeStyle=z.storm?'#9fb3d9':'#bcd4f5';ctx.lineWidth=1;ctx.beginPath();const n=Math.min(60,z.r*3|0);for(let i=0;i<n;i++){const a=hash(i,7,3)*6.28,d=Math.sqrt(hash(i,9,5))*z.r,xx=(z.x+Math.cos(a)*d)*T,yy=(z.y+Math.sin(a)*d)*T+((time*90+i*37)%24)-12;ctx.moveTo(xx,yy);ctx.lineTo(xx-2,yy+6)}ctx.stroke()});
+ fires.forEach(f=>{if(!vis(f))return;const x=f.x*T,y=f.y*T,fl=(time*14+f.x*5+f.y*3)%3;ctx.fillStyle='rgba(255,'+(70+fl*30|0)+',0,.75)';ctx.fillRect(x-4,y-4,8,8);ctx.fillStyle='rgba(255,210,60,.85)';ctx.beginPath();ctx.moveTo(x-3,y+3);ctx.lineTo(x,y-5-fl);ctx.lineTo(x+3,y+3);ctx.fill()});
+ shots.forEach(a=>{ctx.strokeStyle=a.c||'#ffe066';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x1*T,a.y1*T-3);ctx.lineTo(a.x2*T,a.y2*T-3);ctx.stroke()});
+ humans.forEach(h=>{if(!vis(h)||h.inCave)return;const x=h.x*T,y=h.y*T,K=kOf(h),a=h.age>=16;ctx.fillStyle=K?K.color:'#ddd';const s=(a?(h.race==='orc'?6:5):3)+(h.mut==='giant'&&a?2:0);ctx.fillRect(x-s/2,y-s,s,s);ctx.fillStyle=RACE[h.race].skin;ctx.fillRect(x-1.5,y-s-2,3,2.5);if(h.race==='bandit'){ctx.fillStyle='#222';ctx.fillRect(x-1.5,y-s-1.2,3,1)}else if(h.race==='elf'){ctx.fillStyle=RACE.elf.skin;ctx.fillRect(x-2.5,y-s-2,1,1.2);ctx.fillRect(x+1.5,y-s-2,1,1.2)}
+  if(h.task==='fight'||h.task==='hunt'){ctx.fillStyle='#fff';ctx.fillRect(x+s/2,y-s,1,4)}if(h.mut){ctx.fillStyle=MUT[h.mut].c;ctx.beginPath();ctx.arc(x,y-s-5,1.6,0,6.3);ctx.fill()}if(h.tool){ctx.fillStyle={axe:'#c96',sword:'#fff',bow:'#fd3'}[h.tool];ctx.fillRect(x+s/2,y-s-1,1.6,3)}bar(x,y-s-4,h.hp/h.max,h.hp<h.max)});
+ if(sel&&(sel.dead||(sel.t==='c'&&!cows.includes(sel))))sel=null;
+ if(sel){ctx.strokeStyle='#ff0';ctx.lineWidth=1;ctx.strokeRect(sel.x*T-6,sel.y*T-9,12,12)}
+ if(mouse&&tool){ctx.strokeStyle='#fff8';ctx.lineWidth=Math.max(1,1.5*T/cam.z);ctx.beginPath();ctx.arc(mouse.x*T,mouse.y*T,brushSz/2*T,0,6.3);ctx.stroke()}
+}
+function drawAnimal(c){const x=c.x*T,y=c.y*T,f=(a,b,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x+a,y+b,w,h)};
+ switch(c.kind){
+ case 'cow':f(-3,-2,6,4,'#f4f4f4');f(-1,-2,2,2,'#222');f(3,-1,1.5,2,'#e9a');break;
+ case 'sheep':ctx.fillStyle='#fafafa';ctx.beginPath();ctx.arc(x,y-1,3,0,6.3);ctx.fill();f(2,-2.5,2.5,2.5,'#333');break;
+ case 'chicken':f(-1.5,-1.5,3,3,'#fff');f(1,-2.5,1.5,1.5,'#e33');break;
+ case 'rabbit':f(-2,-1,4,2.5,'#bbb');f(1,-3,1,2,'#bbb');break;
+ case 'dog':f(-3,-2,6,3,'#a0693a');f(2,-3,2.5,2.5,'#7a4a24');break;
+ case 'cat':f(-2.5,-2,5,3,'#e8a050');f(1.5,-3.5,1.5,1.5,'#e8a050');break;
+ case 'monkey':f(-2,-3,4,5,'#8a5a2b');f(-1,-2,2,1.5,'#e0b890');f(-4,0,2,1,'#8a5a2b');break;
+ case 'fox':f(-3,-2,6,3,'#e06a1b');f(-4.5,-1,2,1.5,'#fff');break;
+ case 'wolf':f(-3.5,-2,7,3.5,'#6c717a');f(3,-3,2.5,2.5,'#50545b');break;
+ case 'bear':f(-4.5,-3.5,9,6,'#5a3a22');f(3.5,-4.5,3.5,3.5,'#3f2815');break}
+ bar(x,y-6,c.hp/c.max,c.hp<c.max)}
+function k_ports_draw(){kingdoms.forEach(k=>{if(k.ally!=null&&k.ally>k.id){const A=kingdoms.find(z=>z.id===k.ally);if(A){ctx.strokeStyle='#ffd60a99';ctx.setLineDash([6,6]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(k.x*T,k.y*T);ctx.lineTo(A.x*T,A.y*T);ctx.stroke();ctx.setLineDash([])}}});
+ kingdoms.forEach(k=>k.ports.forEach(b=>{const x=b.x*T,y=b.y*T;ctx.strokeStyle='#8a6a3a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(b.wx*T,b.wy*T);ctx.stroke();ctx.fillStyle='#c9a46a';ctx.fillRect(x-4,y-3,8,6);ctx.fillStyle=k.color;ctx.fillRect(x-4,y-5,8,2);ctx.fillStyle='#223';ctx.fillRect(x-.6,y-8,1.2,4)}));
+ ships.forEach(sh=>{if(sh.x<cam.x-2||sh.x>cam.x+cv.width/cam.z+2||sh.y<cam.y-2||sh.y>cam.y+cv.height/cam.z+2)return;const x=sh.x*T,y=sh.y*T;ctx.fillStyle='#6b4423';ctx.beginPath();ctx.moveTo(x-6,y);ctx.lineTo(x+6,y);ctx.lineTo(x+4,y+4);ctx.lineTo(x-4,y+4);ctx.fill();ctx.fillStyle='#333';ctx.fillRect(x-.5,y-9,1,9);ctx.fillStyle=sh.color;ctx.beginPath();ctx.moveTo(x+.5,y-9);ctx.lineTo(x+6,y-3);ctx.lineTo(x+.5,y-3);ctx.fill()})}
+function bar(x,y,r,show){if(!show)return;ctx.fillStyle='#000a';ctx.fillRect(x-4,y,8,1.5);ctx.fillStyle=r>.5?'#4c4':r>.25?'#ec4':'#e44';ctx.fillRect(x-4,y,8*Math.max(0,r),1.5)}
+
+// ---------- UI ----------
+let allyPick=null,warPick=null,tool='inspect',brushSz=7,sel=null,mouse=null,speed=1,paused=false,down=false,lastSp=null;
+const TOOLS={
+ t1:[['sand','🏖 Arena'],['cave','🕳 Cueva'],['dirt','🟫 Tierra'],['grass','🌱 Pasto'],['hill','🌄 Colina'],['lava','🌋 Lava'],['obs','⬛ Obsidiana'],['mountain','⛰ Montaña'],['peak','🏔 Cima'],['shallow','💧 Agua costera'],['water','🌊 Agua media'],['deep','🌀 Agua profunda'],['ice','🧊 Hielo'],['iron','⛏ Hierro'],['gold','🪙 Oro'],['stone','🪨 Piedra'],['coal','⚫ Carbón'],['gem','💎 Gema'],['tree','🌳 Árbol'],['road','🛤 Camino'],['road2','🪨 Calle de piedra'],['road3','🛣 Asfalto'],['roadx','🚫 Quitar calle']],
+ t2:[['human','🧍 Humano'],['orc','👹 Orco'],['elf','🧝 Elfo'],['bandit','🥷 Bandido']],
+ t4:[['cow','🐄 Vaca'],['sheep','🐑 Oveja'],['chicken','🐔 Pollo'],['rabbit','🐇 Conejo'],['dog','🐕 Perro'],['cat','🐈 Gato'],['monkey','🐒 Mono'],['fox','🦊 Zorro'],['wolf','🐺 Lobo'],['bear','🐻 Oso']],
+ t3:[['kingdom','🚩 Reino'],['reveal','🔦 Revelar cuevas'],['fire','🔥 Fuego'],['mutate','🧬 Mutar'],['quake','🌋 Terremoto'],['rain','🌧 Lluvia'],['storm','⛈ Tormenta'],['ally','🤝 Alianza'],['smite','⚡ Rayo'],['missile','🚀 Misil (dios)'],['war','⚔ Guerra'],['inspect','🔍 Inspeccionar'],['pan','✋ Mover']]};
+TOOLS.t5=[['pb_house','🏠 Casa (8🪵)'],['pb_mill','⚙ Molino (12🪵+)'],['pb_lib','📖 Biblioteca'],['pb_port','⚓ Puerto (25🪵)'],['pb_shop','🔧 Taller (cobre)'],['pb_air','✈ Aeródromo'],['pb_silo','🚀 Silo'],['pplane','✈ Enviar avión'],['pmissile','🚀 Lanzar misil'],['pb_road','🛤 Camino (0,5🪵/casilla)'],['pb_road2','🪨 Calle de piedra'],['pb_road3','🛣 Asfalto (petróleo)'],['pup','⬆ Mejorar casa'],['expedition','⛵ Expedición'],['war','⚔ Guerra'],['ally','🤝 Alianza'],['inspect','🔍 Inspeccionar'],['pan','✋ Mover']];
+const btns={},SECN={t1:['🏔 Terreno','sand'],t2:['🧍 Razas','human'],t4:['🐾 Fauna','cow'],t3:['⚡ Poderes','kingdom'],t5:['👑 Mi reino','inspect']},tabB={};
+for(const g in SECN){const b=document.createElement('button');b.textContent=SECN[g][0];b.onclick=()=>{tool=SECN[g][1];refreshTools()};document.getElementById('tabs').appendChild(b);tabB[g]=b}
+for(const g in TOOLS)TOOLS[g].forEach(([id,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{tool=id;refreshTools()};document.getElementById(g).appendChild(b);(btns[id]=btns[id]||[]).push(b)});
+const bb={};[3,7,11,17].forEach(n=>{const b=document.createElement('button');b.textContent=['Pequeño','Medio','Grande','Enorme'][[3,7,11,17].indexOf(n)];b.onclick=()=>{brushSz=n;refreshTools()};document.getElementById('brush').appendChild(b);bb[n]=b});
+function refreshTools(){const okg=mode==='free'?['t1','t2','t3','t4']:['t5'];for(const g in TOOLS){const on=okg.includes(g)&&TOOLS[g].some(t=>t[0]===tool);document.getElementById(g).classList.toggle('show',on);tabB[g].classList.toggle('on',on)}for(const k in btns)btns[k].forEach(b=>b.classList.toggle('on',k===tool));for(const k in bb)bb[k].classList.toggle('on',+k===brushSz)}
+function applyMode(){const free=mode==='free';for(const g in tabB)tabB[g].style.display=((g==='t5')===!free)?'':'none';document.getElementById('focus').style.display=free?'none':'';tool='inspect';refreshTools()}
+[['bal','⚖ Equilibrado'],['wood','🌲 Madera'],['food','🌾 Comida'],['mine','⛏ Minería'],['army','⚔ Ejército']].forEach(([f,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{if(!player)return;if(net.role==='guest'){netCmd({c:'focus',f});[...document.getElementById('fb').children].forEach(x=>x.classList.toggle('on',x===b));return}player.focus=f;humans.forEach(h=>{if(h.k===player.id)h.role=Math.random()<(f==='army'?.65:.3)?'soldier':'worker'});say(`🎯 Prioridad: ${l}.`);[...document.getElementById('fb').children].forEach(x=>x.classList.toggle('on',x===b))};document.getElementById('fb').appendChild(b)});
+refreshTools();
+document.getElementById('exp').oninput=e=>{EXP=+e.target.value;document.getElementById('expv').textContent=EXP.toFixed(1)+'x'};
+document.getElementById('modes').querySelectorAll('button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b))});
+document.getElementById('overb').onclick=()=>{if(net.role==='guest')netReset();document.getElementById('over').style.display='none';menu.style.display='flex'};
+document.getElementById('pause').onclick=togglePause;
+function togglePause(){paused=!paused;document.getElementById('pause').textContent=paused?'▶ Seguir':'⏸ Pausa'}
+const spB={};[1,2,5,10,25].forEach(n=>{const b=document.createElement('button');b.textContent='x'+n;b.style.padding='6px 0';b.onclick=()=>{speed=n;for(const k in spB)spB[k].classList.toggle('on',+k===speed)};document.getElementById('spds').appendChild(b);spB[n]=b});spB[1].classList.add('on');
+const stEl=document.getElementById('stats');document.getElementById('stbtn').onclick=()=>{statsOpen=!statsOpen;stEl.style.display=statsOpen?'block':'none';if(statsOpen)stEl.innerHTML=statsHTML()};
+function statsHTML(){const rows=kingdoms.map(k=>{const hs=humans.filter(h=>h.k===k.id),iqa=hs.length?Math.round(hs.reduce((a,h)=>a+(h.iq||100),0)/hs.length):0,mu=hs.filter(h=>h.mut).length,ad=hs.filter(h=>h.age>=16).length,sol=hs.filter(h=>h.role==='soldier'&&h.age>=16).length,tl={axe:0,sword:0,bow:0};hs.forEach(h=>{if(h.tool)tl[h.tool]++});
+  const al=kingdoms.find(z=>z.id===k.ally),wr=kingdoms.find(z=>z.id===k.war),fy=k.mills.reduce((a,m)=>a+[10,15,25][(m.size||1)-1],0);
+  return `<tr><td><i style="background:${k.color}"></i>${RACE[k.race||'human'].e} <b>${k.name}</b></td><td>${hs.length}/${k.cap||'-'}<br><small>${ad} adultos · ${hs.length-ad} niños</small></td><td>${sol}<br><small>🪓${tl.axe} 🗡${tl.sword} 🏹${tl.bow}</small></td><td>🏠${k.houses.length} (niv ${k.houses.map(h=>h.lv||1).join('/')||'-'})<br><small>⚙${k.mills.length} (+${fy}/año) ⚓${k.ports.length}</small></td><td><small>🍖${k.food|0} 🪵${k.wood|0} ⛏${k.iron|0} 🪙${k.gold|0}<br>🪨${k.stone|0} ⚫${k.coal|0} 💎${k.gem|0}<br>🌳${k.oak|0} 🌲${k.pine|0} 🎋${k.bam|0} ✨${k.mag|0}<br>${CMK.map(m=>CM[m].e+(k[m]|0)).join(' ')}</small></td><td><small>💰${k.coin|0}<br>📚${k.books|0} (niv ${k.know||0})<br>🧠${iqa} 🧬${mu}</small></td><td><small>${wr?'⚔ vs '+wr.name:'paz'}${al?'<br>🤝 '+al.name:''}</small></td><td><small>👶${k.stat.born} ☠${k.stat.died} 🗡${k.stat.kills} 💱${k.stat.trades||0}</small></td></tr>`}).join('');
+ const rc={};humans.forEach(h=>rc[h.race]=(rc[h.race]||0)+1);
+ return `<b>📊 Estadísticas</b> <small>(${(time/YEAR)|0} años)</small><br><small>${Object.keys(RACE).map(r=>RACE[r].e+' '+(rc[r]||0)).join(' · ')} · Fauna: ${Object.keys(ANIM).map(a=>ANAME[a]+' '+(kc[a]||0)).join(', ')}</small><br><small>💱 Precios: ${Object.keys(price).map(r=>PN[r]+price[r]).join(' · ')} · 🧬 Mutantes: ${humans.filter(h=>h.mut).length} · 🕳 Cuevas halladas: ${caves.filter(c=>c.found).length}/${caves.length}</small><table><tr><th>Reino</th><th>Población</th><th>Soldados</th><th>Edificios</th><th>Recursos</th><th>Economía y saber</th><th>Relaciones</th><th>Historia</th></tr>${rows||'<tr><td colspan=8>Aún no hay reinos</td></tr>'}</table>`}
+document.getElementById('reset').onclick=()=>{menu.style.display='flex'};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();togglePause()}});
+function pos(e){const r=cv.getBoundingClientRect();return{x:cam.x+(e.clientX-r.left)/cam.z,y:cam.y+(e.clientY-r.top)/cam.z}}
+const TT={sand:SAND,dirt:DIRT,grass:GRASS,shallow:SHORE,water:WATER,deep:DEEP,hill:HILL,mountain:MOUNT,peak:PEAK,ice:ICE,lava:LAVA,obs:OBS};
+const KM=new Set(['inspect','pan','war','ally','expedition','pup','pplane','pmissile']);
+function pbuild(t,p){const k=player;if(!k||!kingdoms.includes(k))return;const x=p.x|0,y=p.y|0,j=y*W+x;
+ if(x<0||y<0||x>=W||y>=H)return;if(kingdoms[owner[j]]!==k){say('Construye dentro de tu territorio (la zona coloreada).');return}
+ if(WET[map[j]]||BLOCK[map[j]]||occ[j]||treeAt[j]){say('Ese lugar no sirve: está ocupado, tiene un árbol o es agua/montaña.');return}
+ if(k.queue.length>=6){say('Ya tienes 6 obras en cola.');return}
+ const o={type:({pb_house:'house',pb_mill:'mill',pb_lib:'library',pb_shop:'shop',pb_air:'air',pb_silo:'silo'})[t]||'port',x:x+.5,y:y+.5,by:null,size:0};
+ if(o.type==='house'&&k.wood<8){say('Faltan recursos: 8 de madera.');return}
+ if(o.type==='mill'){o.size=k.wood>=40&&k.iron>=4?3:k.wood>=25?2:1;if(k.wood<[12,20,30][o.size-1]){say('Faltan recursos para el molino.');return}}
+ if(IND[o.type]&&!afford(k,costOf(IND[o.type]))){say(IND[o.type].n+': necesitas '+costTxt(IND[o.type])+'.');return}
+ if(o.type==='library'&&!(k.oak>=6&&k.stone>=6&&k.wood>=10)){say('Biblioteca: necesitas 6 de roble, 6 de piedra y 10 de madera.');return}
+ if(o.type==='port'){if(k.wood<25){say('Puerto: necesitas 25 de madera.');return}let wx=-1,wy=-1;for(let dy=-2;dy<=2&&wx<0;dy++)for(let dx=-2;dx<=2;dx++)if(WET[map[(y+dy)*W+x+dx]]){wx=x+dx;wy=y+dy;break}
+  if(wx<0||waterBody(wx,wy,300)<300){say('El puerto debe estar en la costa de un mar grande.');return}o.wx=wx+.5;o.wy=wy+.5}
+ k.queue.push(o);say('📐 Obra encargada: '+({house:'casa',mill:'molino',library:'biblioteca',port:'puerto',shop:'taller',air:'aeródromo',silo:'silo'})[o.type]+'.')}
+function pupgrade(p){const k=player;if(!k||!kingdoms.includes(k))return;const hb=nearest(k.houses,{x:p.x,y:p.y},2.5);if(!hb){say('Haz clic sobre una de tus casas.');return}const nl=(hb.lv||1)+1;
+ if(nl>4){say('Esa casa ya es un palacete de oro.');return}if(!afford(k,COST[nl])||(k.know||0)<(nl===3?2:nl===4?3:0)){say(`Mejora a ${HNAME[nl-1]}: faltan recursos o conocimiento (${Object.entries(COST[nl]).map(([r,v])=>v+' '+r).join(', ')}).`);return}
+ k.queue.push({type:'upgrade',x:hb.x,y:hb.y,by:null,h:hb,size:0});say('📐 Mejora encargada.')}
+function pexpedition(p){const k=player;if(!k||!kingdoms.includes(k))return;const pt=k.ports[0];if(!pt){say('Necesitas un puerto.');return}
+ if(!(k.pine>=10&&k.wood>=25&&k.food>=20)){say('Expedición: 25 de madera, 10 de pino y 20 de comida.');return}
+ if(launchShip(k,pt,{x:p.x|0,y:p.y|0}))return;say('No se encontró tierra nueva alcanzable por mar o falta una pareja adulta.')}
+function apply(p,first){if(mode==='kingdom'&&!(KM.has(tool)||tool.startsWith('pb_')))return;
+ if(net.role==='guest'&&(tool.startsWith('pb_')||tool==='pup'||tool==='expedition'||tool==='pplane'||tool==='pmissile')){if(first)netCmd(tool==='pplane'?{c:'pplane',x:p.x,y:p.y}:tool==='pmissile'?{c:'pmis',x:p.x,y:p.y}:tool.startsWith('pb_road')?{c:'proad',t:tool,x:p.x,y:p.y}:tool.startsWith('pb_')?{c:'pbuild',t:tool,x:p.x,y:p.y}:{c:tool==='pup'?'pup':'pexp',x:p.x,y:p.y});return}
+ if(tool.startsWith('pb_road')){if(first)proad(tool,p,net);return}
+ if(tool==='pplane'){if(first)pplane(p);return}if(tool==='pmissile'){if(first)pmissile(p);return}
+ if(tool.startsWith('pb_')){if(first)pbuild(tool,p);return}if(tool==='pup'){if(first)pupgrade(p);return}if(tool==='expedition'){if(first)pexpedition(p);return}
+ const cx=p.x|0,cy=p.y|0,rad=brushSz/2,inB=(x,y)=>Math.hypot(x+.5-p.x,y+.5-p.y)<=rad;
+ if(tool in TT){const t=TT[tool];
+  for(let y=cy-brushSz;y<=cy+brushSz;y++)for(let x=cx-brushSz;x<=cx+brushSz;x++){if(x<0||y<0||x>=W||y>=H||!inB(x,y))continue;if(t===LAVA)setLava(x,y,true);else{if(map[y*W+x]===LAVA)lava=lava.filter(e=>e.j!==y*W+x);setTile(x,y,t)}const od=oreAt[y*W+x];if(od&&(BLOCK[t]||WET[t]))removeOre(od);const tr=treeAt[y*W+x];if(tr&&t!==GRASS)removeTree(tr)}}
+ else if(OC[tool]){for(let y=cy-brushSz;y<=cy+brushSz;y++)for(let x=cx-brushSz;x<=cx+brushSz;x++)if(x>=0&&y>=0&&x<W&&y<H&&inB(x,y)&&(Math.random()<.25||(x===cx&&y===cy&&first)))addOre(x,y,tool)}
+ else if(tool==='fire'){for(let y=cy-brushSz;y<=cy+brushSz;y++)for(let x=cx-brushSz;x<=cx+brushSz;x++)if(inB(x,y)&&(Math.random()<.4||(x===cx&&y===cy&&first)))ignite(x,y,true)}
+ else if(tool==='missile'&&first)launchMissile(null,p.x,p.y)
+ else if(tool==='cave'&&first)addCave(p.x,p.y)
+ else if(tool==='reveal'&&first){caves.forEach(c=>c.found=true);say(`🔦 ${caves.length} cuevas reveladas.`)}
+ else if(tool==='mutate'&&first){const h=nearest(humans,{x:p.x,y:p.y},2.5);if(!h){say('Haz clic sobre un humano.');return}const ks=Object.keys(MUT);h.mut=ks[RI(0,ks.length-1)];const m=maxHpOf(h);h.hp=Math.min(m,h.hp*m/h.max);h.max=m;h.iq=Math.min(200,(h.iq||100)+(MUT[h.mut].iq||0));say(`🧬 ${RACE[h.race].n} mutó: ${MUT[h.mut].e} ${MUT[h.mut].n}.`)}
+ else if(tool==='quake'&&first)quake(p.x,p.y,Math.max(5,brushSz*.8))
+ else if((tool==='rain'||tool==='storm')&&first)addRain(p.x,p.y,Math.max(6,brushSz*1.1),tool==='storm')
+ else if(tool==='ally'&&first){const k=nearest(kingdoms,{x:p.x,y:p.y},25);if(!k){say('Haz clic cerca de la bandera de un reino.');return}
+  if(!allyPick||!kingdoms.includes(allyPick)){allyPick=k;say(`Elegido ${k.name}. Ahora haz clic en el reino aliado.`)}else if(k===allyPick)allyPick=null;else{if(allyPick.war===k.id||k.war===allyPick.id)say('No pueden aliarse mientras estén en guerra.');else if(mode==='kingdom'&&allyPick!==player&&k!==player)say('Solo puedes aliarte desde tu reino.');else makeAlly(allyPick,k);allyPick=null}}
+ else if(tool==='war'&&first){const k=nearest(kingdoms,{x:p.x,y:p.y},25);if(!k){say('Haz clic cerca de la bandera de un reino.');return}
+  if(!warPick||!kingdoms.includes(warPick)){warPick=k;say(`Elegido ${k.name}. Ahora haz clic en el reino enemigo.`)}else if(k===warPick)warPick=null;else{if(mode==='kingdom'&&warPick!==player&&k!==player)say('Solo puedes declarar la guerra desde tu reino.');else declareWar(warPick,k);warPick=null}}
+ else if(tool==='road'||tool==='road2'||tool==='road3'||tool==='roadx'){const lv=tool==='roadx'?0:tool==='road'?1:tool==='road2'?2:3;for(let y=cy-brushSz;y<=cy+brushSz;y++)for(let x=cx-brushSz;x<=cx+brushSz;x++){if(x<0||y<0||x>=W||y>=H||!inB(x,y)||Math.random()>.55)continue;const j=y*W+x;if(lv&&(WET[map[j]]||BLOCK[map[j]]||occ[j]))continue;setRoad(x,y,lv)}}
+ else if(tool==='tree'){for(let y=cy-brushSz;y<=cy+brushSz;y++)for(let x=cx-brushSz;x<=cx+brushSz;x++)if(x>=0&&y>=0&&x<W&&y<H&&inB(x,y)&&map[y*W+x]===GRASS&&Math.random()<.25)addTree(x,y)}
+ else if(RACE[tool]||ANIM[tool]){if(!first)return;const x=p.x,y=p.y;if(x<0||y<0||x>=W||y>=H||BLOCK[map[(y|0)*W+(x|0)]])return;if(RACE[tool])addHuman(x,y,RI(18,30),null,tool);else addAnimal(x,y,tool)}
+ else if(tool==='kingdom'&&first){const g=humans.filter(h=>h.k==null&&Math.hypot(h.x-p.x,h.y-p.y)<12);
+  const a0=g.find(h=>h.age>=16);if(a0)makeKingdom(p.x,p.y,g.filter(h=>h.race===a0.race));else say('Necesitas humanos adultos sin reino cerca del estandarte.')}
+ else if(tool==='smite'){const r=brushSz/2*1.3;humans.forEach(h=>{if(Math.hypot(h.x-p.x,h.y-p.y)<r)killHuman(h,'rayo')});
+  for(let i=cows.length-1;i>=0;i--)if(Math.hypot(cows[i].x-p.x,cows[i].y-p.y)<r)cows.splice(i,1);
+  trees.filter(t=>Math.hypot(t.x-p.x,t.y-p.y)<r).forEach(removeTree);
+  ctx.fillStyle='#ff8';ctx.fillRect(p.x*T-2,0,4,p.y*T)}
+ else if(tool==='inspect'&&first){let b=null,bd=2.2;[...humans.map(h=>(h.t='h',h)),...cows.map(c=>(c.t='c',c))].forEach(o=>{const d=Math.hypot(o.x-p.x,o.y-p.y);if(d<bd){bd=d;b=o}});sel=b}
+}
+let pan=null;const minZ=()=>Math.min(cv.width/W,cv.height/H);
+cv.oncontextmenu=e=>e.preventDefault();
+cv.onmousedown=e=>{if(!map)return;if(e.button!==0||tool==='pan'){pan={x:e.clientX,y:e.clientY};e.preventDefault();return}down=true;lastSp=null;apply(pos(e),true)};
+addEventListener('mouseup',()=>{down=false;pan=null;mdown=false});
+cv.onmousemove=e=>{if(!map)return;mouse=pos(e);if(pan){cam.x-=(e.clientX-pan.x)/cam.z;cam.y-=(e.clientY-pan.y)/cam.z;pan={x:e.clientX,y:e.clientY};clampCam();return}if(down)apply(mouse,false)};
+cv.onmouseleave=()=>mouse=null;
+cv.onwheel=e=>{e.preventDefault();if(!map)return;const p=pos(e),r=cv.getBoundingClientRect();cam.z=Math.max(minZ(),Math.min(48,cam.z*(e.deltaY<0?1.15:1/1.15)));cam.x=p.x-(e.clientX-r.left)/cam.z;cam.y=p.y-(e.clientY-r.top)/cam.z;clampCam()};
+function resize(){const m=document.getElementById('main');cv.width=m.clientWidth;cv.height=m.clientHeight;if(map){cam.z=Math.max(cam.z,minZ());clampCam()}}
+addEventListener('resize',resize);resize();
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=false);
+let mdown=false;function mgo(e){const r=mini.getBoundingClientRect();cam.x=(e.clientX-r.left)/r.width*W-cv.width/cam.z/2;cam.y=(e.clientY-r.top)/r.height*H-cv.height/cam.z/2;clampCam()}
+mini.onmousedown=e=>{mdown=true;mgo(e)};addEventListener('mousemove',e=>{if(mdown)mgo(e)});
+function drawMini(){if(!map)return;const mw=mini.width,mh=mini.height;mctx.drawImage(terr,0,0,mw,mh);mctx.drawImage(terrCv,0,0,mw,mh);kingdoms.forEach(k=>{mctx.fillStyle=k.color;mctx.strokeStyle='#000';mctx.lineWidth=1;mctx.fillRect(k.x/W*mw-2,k.y/H*mh-2,4,4);mctx.strokeRect(k.x/W*mw-2,k.y/H*mh-2,4,4)});mctx.strokeStyle='#fff';mctx.lineWidth=1.5;mctx.strokeRect(cam.x/W*mw,cam.y/H*mh,cv.width/cam.z/W*mw,cv.height/cam.z/H*mh)}
+const menu=document.getElementById('menu');
+menu.querySelectorAll('#worlds button').forEach(b=>b.onclick=()=>{if(b.dataset.w!=='close'&&net.role)netReset();menu.style.display='none';if(b.dataset.w!=='close'){newWorld(b.dataset.w);applyMode();document.getElementById('mclose').style.display=''}});
+function ui(){if(!map)return;if(statsOpen&&++sc4%4===0)stEl.innerHTML=statsHTML();
+ const adults=humans.filter(h=>h.age>=16).length;
+ document.getElementById('hud').innerHTML=(mode==='kingdom'&&player?`<span class="kc">👑 ${player.name}${kingdoms.includes(player)?'':' (caído)'}</span>`:'')+`<span>👥 ${humans.length} · 🐾 ${cows.length} · 🌳 ${trees.length} · ⏱ ${(time/YEAR)|0} años</span>`+(humans.some(h=>h.k==null)?`<span class="kc" style="color:#bbb">Sin reino: ${humans.filter(h=>h.k==null).length}</span>`:'');
+ document.getElementById('kl').innerHTML=kingdoms.map(k=>`<div><i style="background:${k.color}"></i><span><b>${RACE[k.race||'human'].e} ${k.name}</b> 👥${k.pop||0}/${k.cap||4} 🪵${k.wood|0} 🍖${k.food|0} 🏠${k.houses.length}(niv ${k.houses.map(h=>h.lv||1).join('/')}) ⚙${k.mills.length} ⚓${k.ports.length} 🏭${k.ind.length} ⛏${k.iron|0} 🪙${k.gold|0} 🪨${k.stone|0} ⚫${k.coal|0} 💎${k.gem|0}${k.war!=null?' <b style="color:#f66">⚔ guerra</b>':''}${k.ally!=null?' 🤝':''}</span></div>`).join('')||'<span style="color:#8a90a6">Ninguno aún</span>';
+ const i=document.getElementById('info');
+ if(sel&&sel.t==='h'){const k=kOf(sel);i.innerHTML=`<b>${RACE[sel.race].e} ${RACE[sel.race].n} ${sel.sex==='F'?'♀':'♂'}</b> ${sel.age|0} años${sel.age>=16?'':' (niño, no ataca)'}<br>❤ ${sel.hp|0}/${sel.max}<br>🍖 Hambre: ${sel.hunger|0}/100<br>⚔ Daño ${sel.tool==='sword'?'6-9':'3-6'}${sel.age>=16?'':' (aún no)'} · ${sel.role==='soldier'?'soldado':'trabajador'} · Herramienta: ${({axe:'hacha',sword:'espada',bow:'arco'})[sel.tool]||'ninguna'}<br>🧬 ${sel.mut?MUT[sel.mut].e+' '+MUT[sel.mut].n:'sin mutación'} · 🧠 IQ ${sel.iq|0}<br>Reino: ${k?`<b style="color:${k.color}">${k.name}</b>`:'ninguno'}<br>Tarea: ${({fight:'combatiendo',hunt:'cazando',chop:'talando',pick:'recogiendo madera',build:'construyendo',wander:'paseando',join:'yendo a un reino',mine:'minando',march:'marchando a la guerra'})[sel.task]||'pensando'}`}
+ else if(sel&&sel.t==='c')i.innerHTML=`<b>${ANAME[sel.kind]}</b><br>❤ ${sel.hp|0}/${sel.max}<br>${ANIM[sel.kind].host?'⚠ Hostil: ataca humanos':ANIM[sel.kind].pred?'Cazador de animales pequeños':ANIM[sel.kind].hunt?'Pacífico, sirve de comida':'Pacífico'}`;
+ else i.innerHTML='Elige "Inspeccionar" y haz clic en algo.';
+}
+/* ===== CALLES ===== */
+const RS=[1,1.3,1.6,2],RCOL=['','#a8855a','#a3a3ab','#34363c'],RCOST=[null,{wood:.5},{stone:.6,wood:.2},{oil:.4,stone:.4}],RNAME=['','camino de tierra','calle de piedra','calle de asfalto'];let road=null,rdG=null,rdP=null,rdM=null,rdst=0,rdiff=[];
+const roadCv=document.createElement('canvas'),rctx=roadCv.getContext('2d');
+function setRoad(x,y,lv){if(!road||x<0||y<0||x>=W||y>=H)return;const j=y*W+x;if(road[j]===lv)return;road[j]=lv;if(net.role==='host')rdiff.push(j,lv);const px=x*T,py=y*T;rctx.clearRect(px,py,T,T);if(!lv)return;rctx.fillStyle=RCOL[lv];rctx.fillRect(px,py,T,T);
+ if(lv===1){rctx.fillStyle='#8c6a43';rctx.fillRect(px+1,py+2,2,1);rctx.fillRect(px+5,py+5,2,1)}else if(lv===2){rctx.fillStyle='#82828a';rctx.fillRect(px,py+3,T,1);rctx.fillRect(px+3,py,1,T)}else{rctx.fillStyle='#e8d35a';rctx.fillRect(px+3,py+3,2,2)}}
+function roadReset(){road=new Uint8Array(W*H);roadCv.width=W*T;roadCv.height=H*T;rdiff=[]}
+function roadPath(k,ax,ay,bx,by){const ki=kingdoms.indexOf(k);if(ki<0||!road)return null;if(!rdG||rdG.length!==W*H){rdG=new Float32Array(W*H);rdP=new Int32Array(W*H);rdM=new Int32Array(W*H)}
+ const s=ay*W+ax,g=by*W+bx,okj=j=>{const t=map[j];return !WET[t]&&!BLOCK[t]&&owner[j]===ki&&(j===s||j===g||(!treeAt[j]&&!occ[j]))};if(s===g||!okj(s)||!okj(g))return null;
+ rdst++;const open=[[0,s]];rdG[s]=0;rdM[s]=rdst;rdP[s]=-1;let it=0;
+ const push=a=>{open.push(a);let i=open.length-1;while(i>0){const p=(i-1)>>1;if(open[p][0]<=open[i][0])break;[open[p],open[i]]=[open[i],open[p]];i=p}};
+ const pop=()=>{const t=open[0],l=open.pop();if(open.length){open[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<open.length&&open[a][0]<open[m][0])m=a;if(b<open.length&&open[b][0]<open[m][0])m=b;if(m===i)break;[open[m],open[i]]=[open[i],open[m]];i=m}}return t};
+ while(open.length&&it++<8000){const j=pop()[1];if(j===g){const p=[];for(let c=g;c!==-1;c=rdP[c])p.push(c);return p.reverse()}
+  const x=j%W,y=(j/W)|0;for(const[dx,dy]of D4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const nj=ny*W+nx;if(!okj(nj))continue;const c=rdG[j]+(road[nj]?1:map[nj]===HILL?3.5:2.5);if(rdM[nj]!==rdst||c<rdG[nj]){rdM[nj]=rdst;rdG[nj]=c;rdP[nj]=j;push([c+Math.hypot(nx-bx,ny-by)*1.2,nj])}}}
+ return null}
+function buildRoad(k,path,lv){let n=0;for(const j of path)if(!occ[j]&&road[j]<lv)n++;if(!n)return 0;const c={};for(const r in RCOST[lv])c[r]=Math.ceil(RCOST[lv][r]*n);if(!afford(k,c)){buildRoad.need=Object.entries(c).map(([r,v])=>v+' '+r).join(', ');return -1}
+ for(const r in c)k[r]-=c[r];for(const j of path)if(!occ[j]&&road[j]<lv)setRoad(j%W,(j/W)|0,lv);return n}
+function proad(t,p,st){const k=player;if(!k||!kingdoms.includes(k))return;const x=p.x|0,y=p.y|0,j=y*W+x;if(x<0||y<0||x>=W||y>=H)return;const lv=t==='pb_road3'?3:t==='pb_road2'?2:1;
+ if(kingdoms[owner[j]]!==k){st.rfrom=null;say('Las calles se hacen dentro de tu territorio (la zona coloreada).');return}
+ let q={x,y};const nb=nearest([{x:k.x,y:k.y},...k.houses,...k.mills,...k.ports,...k.libs,...k.ind],{x:p.x,y:p.y},2.5);if(nb)q={x:nb.x|0,y:nb.y|0};
+ if(!st.rfrom){st.rfrom=q;say('📍 Punto inicial marcado. Haz clic en el punto final.');return}
+ const a=st.rfrom;st.rfrom=null;const path=roadPath(k,a.x,a.y,q.x,q.y);if(!path){say('No hay camino posible entre esos puntos dentro de tu territorio (revisa árboles, agua o montañas).');return}
+ const r=buildRoad(k,path,lv);if(r===-1)say('Faltan recursos para el '+RNAME[lv]+': '+buildRoad.need+'.');else if(!r)say('Ya hay una calle igual o mejor ahí.');else say(`🛣 ${RNAME[lv][0].toUpperCase()+RNAME[lv].slice(1)} construido: ${r} casillas.`)}
+function aiRoads(k){if(k.wood<14||!road)return;const nodes=[{x:k.x,y:k.y},...k.houses,...k.mills,...k.ports,...k.libs,...k.ind].map(b=>({x:Math.floor(b.x),y:Math.floor(b.y)}));if(nodes.length<2)return;
+ const near=n=>{for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=n.x+dx,y=n.y+dy;if(x>=0&&y>=0&&x<W&&y<H&&road[y*W+x])return true}return false};
+ const un=nodes.filter(n=>!near(n)),con=nodes.filter(near);
+ if(un.length){const a=un[RI(0,un.length-1)];let b=null,bd=1e9;for(const n of(con.length?con:nodes))if(n!==a){const d=Math.hypot(n.x-a.x,n.y-a.y);if(d<bd){bd=d;b=n}}if(b){const p=roadPath(k,a.x,a.y,b.x,b.y);if(p)buildRoad(k,p,1)}return}
+ const lv=k.stone>=18?((k.oil>=15&&(k.know||0)>=3)?3:2):1;if(lv<2)return;const a=nodes[RI(0,nodes.length-1)],b=nodes[RI(0,nodes.length-1)];if(a!==b){const p=roadPath(k,a.x,a.y,b.x,b.y);if(p)buildRoad(k,p,lv)}}
+/* ===== EDIFICIOS INDUSTRIALES, AUTOS, AVIONES Y MISILES ===== */
+const IND={shop:{n:'Taller 🔧',wood:25,iron:12,copper:6},air:{n:'Aeródromo ✈',stone:30,titan:6,silver:6},silo:{n:'Silo de misiles 🚀',stone:40,titan:8,uran:3,sulfur:6}};
+const VC={car:{iron:6,copper:3,oil:2},plane:{titan:3,silver:2,oil:3},missile:{uran:2,sulfur:3,titan:2,oil:2}};
+let cars=[],planes=[],missiles=[],booms=[];
+const costOf=o=>{const c={};for(const r in o)if(r!=='n')c[r]=o[r];return c};
+const costTxt=o=>Object.entries(costOf(o)).map(([r,v])=>v+' '+r).join(', ');
+function doInd(K,o){const c=costOf(IND[o.type]),j=(o.y|0)*W+(o.x|0);if(afford(K,c)&&!occ[j]&&!treeAt[j]){for(const r in c)K[r]-=c[r];occ[j]=1;K.ind.push({x:o.x,y:o.y,type:o.type,cd:R(5,15)});say(`${K.name} construyó un ${IND[o.type].n}.`)}}
+function indType(k){const has=t=>k.ind.some(b=>b.type===t);
+ if(k.houses.length>=4&&!has('shop')&&afford(k,costOf(IND.shop)))return'shop';
+ if(k.houses.length>=6&&has('shop')&&!has('air')&&afford(k,costOf(IND.air)))return'air';
+ if(k.houses.length>=5&&(k.war!=null||k.houses.length>=9)&&has('air')&&!has('silo')&&afford(k,costOf(IND.silo)))return'silo';return null}
+function explode(x,y,r){booms.push({x,y,r,t:0});shake=Math.max(shake,.8);
+ for(const k of kingdoms)for(const arr of[k.houses,k.mills,k.ports,k.libs,k.ind])for(let i=arr.length-1;i>=0;i--){const b=arr[i];if(Math.hypot(b.x-x,b.y-y)<r){occ[(b.y|0)*W+(b.x|0)]=0;arr.splice(i,1)}}
+ humans.forEach(h=>{if(Math.hypot(h.x-x,h.y-y)<r*1.1)h.hp-=RI(70,130)});cows.forEach(c=>{if(Math.hypot(c.x-x,c.y-y)<r*1.1)c.hp-=100});
+ trees.filter(t=>Math.hypot(t.x-x,t.y-y)<r*.8).forEach(removeTree);
+ const q=Math.ceil(r*.6);for(let yy=(y|0)-q;yy<=(y|0)+q;yy++)for(let xx=(x|0)-q;xx<=(x|0)+q;xx++){if(xx<0||yy<0||xx>=W||yy>=H||Math.hypot(xx+.5-x,yy+.5-y)>q)continue;const t=map[yy*W+xx];if(!WET[t]&&!BLOCK[t]){if(map[yy*W+xx]!==DIRT)setTile(xx,yy,DIRT);setRoad(xx,yy,0)}}
+ for(let i=0;i<10;i++)ignite(x+R(-r,r),y+R(-r,r),true);say('💥 Una explosión sacude el mapa.')}
+function launchMissile(k,tx,ty,from){const fr=from||{x:tx+R(-6,6),y:ty-45};missiles.push({k:k?k.id:null,x:fr.x,y:fr.y,fx:fr.x,fy:fr.y,tx,ty,t:0,dur:Math.max(2,Math.hypot(tx-fr.x,ty-fr.y)/22),ang:0})}
+function enemyTarget(k){const E=kingdoms.find(z=>z.id===k.war);if(!E)return null;const bs=[...E.houses,...E.mills,...E.ports,...E.libs,...E.ind];return bs.length?bs[RI(0,bs.length-1)]:{x:E.x,y:E.y}}
+function pmissile(p){const k=player;if(!k||!kingdoms.includes(k))return;const silo=k.ind.find(b=>b.type==='silo'&&b.cd<=0);if(!k.ind.some(b=>b.type==='silo')){say('Necesitas un silo de misiles.');return}if(!silo){say('El silo se está recargando.');return}
+ const E=kingdoms[owner[Math.max(0,Math.min(H-1,p.y|0))*W+Math.max(0,Math.min(W-1,p.x|0))]];if(!E||k.war!==E.id){say('Apunta al territorio de un reino con el que estás en guerra.');return}
+ if(!afford(k,VC.missile)){say('Misil: faltan '+costTxt(VC.missile)+'.');return}for(const r in VC.missile)k[r]-=VC.missile[r];silo.cd=30;launchMissile(k,p.x,p.y,{x:silo.x,y:silo.y});say('🚀 ¡Misil lanzado!')}
+function sendPlane(k,tx,ty){const pl=planes.find(p=>p.k===k.id&&p.mode==='idle');if(!pl)return false;const E=kingdoms[owner[Math.max(0,Math.min(H-1,ty|0))*W+Math.max(0,Math.min(W-1,tx|0))]];
+ if(E&&k.war===E.id&&k.sulfur>=2){k.sulfur-=2;pl.task='bomb'}else pl.task='scout';pl.mode='out';pl.tx=tx;pl.ty=ty;return pl.task}
+function pplane(p){const k=player;if(!k||!kingdoms.includes(k))return;if(!k.ind.some(b=>b.type==='air')){say('Necesitas un aeródromo.');return}const r=sendPlane(k,p.x,p.y);if(!r)say('No hay ningún avión listo (se fabrican solos: 3 titanio, 2 plata, 3 petróleo).');else say(r==='bomb'?'✈ Avión enviado a bombardear.':'✈ Avión enviado a explorar.')}
+function planeArrive(k,p){if(p.task==='bomb'){let n=0;for(const E of kingdoms){if(E===k||E.id!==k.war)continue;for(const arr of[E.houses,E.mills,E.ports,E.libs,E.ind])for(let i=arr.length-1;i>=0;i--){const b=arr[i];if(Math.hypot(b.x-p.tx,b.y-p.ty)<3&&Math.random()<.7){occ[(b.y|0)*W+(b.x|0)]=0;arr.splice(i,1);n++}}}
+  humans.forEach(h=>{if(h.k!==k.id&&Math.hypot(h.x-p.tx,h.y-p.ty)<3)h.hp-=RI(40,80)});for(let i=0;i<3;i++)ignite(p.tx+R(-2,2),p.ty+R(-2,2),true);booms.push({x:p.tx,y:p.ty,r:2.5,t:0});say(`✈ ${k.name} bombardeó${n?' y destruyó '+n+' edificio'+(n>1?'s':''):''}.`)}
+ else{let n=0;caves.forEach(c=>{if(!c.found&&Math.hypot(c.x-p.tx,c.y-p.ty)<10){c.found=true;n++}});say(`✈ El avión de ${k.name} exploró la zona${n?' y descubrió '+n+' cueva'+(n>1?'s':''):''}.`)}}
+function aiPlane(k,p){if(k.war!=null&&k.sulfur>=2){const t=enemyTarget(k);if(t){k.sulfur-=2;p.task='bomb';p.tx=t.x;p.ty=t.y;p.mode='out';return}}
+ const cs=caves.filter(c=>!c.found);if(cs.length){const c=cs[RI(0,cs.length-1)];p.task='scout';p.tx=c.x;p.ty=c.y;p.mode='out';return}p.cd=60}
+function autoVeh(k){const shops=k.ind.filter(b=>b.type==='shop').length,airs=k.ind.filter(b=>b.type==='air').length;
+ if(shops&&cars.filter(c=>c.k===k.id).length<shops*2&&afford(k,VC.car)){for(const r in VC.car)k[r]-=VC.car[r];cars.push({k:k.id,x:k.x,y:k.y,path:null,w:0,ang:0})}
+ const pc=planes.filter(p=>p.k===k.id).length;if(airs&&pc<airs&&afford(k,VC.plane)){const a=k.ind.find(b=>b.type==='air');for(const r in VC.plane)k[r]-=VC.plane[r];planes.push({k:k.id,x:a.x,y:a.y,mode:'idle',cd:R(8,18),ang:0})}
+ k.ind.forEach(b=>{b.cd-=2});
+ if(k.ai!==false&&k.war!=null){const silo=k.ind.find(b=>b.type==='silo'&&b.cd<=0);if(silo&&afford(k,VC.missile)){const t=enemyTarget(k);if(t){for(const r in VC.missile)k[r]-=VC.missile[r];silo.cd=R(35,60);launchMissile(k,t.x,t.y,{x:silo.x,y:silo.y})}}}}
+function stepVeh(dt){
+ for(const c of cars){const k=kingdoms.find(z=>z.id===c.k);if(!k){c.dead=true;continue}
+  if(!c.path){c.w-=dt;if(c.w>0)continue;c.w=R(2,5);if(k.oil<.2||!road)continue;const ns=[{x:k.x,y:k.y},...k.houses,...k.mills,...k.ports,...k.libs,...k.ind].map(b=>({x:Math.floor(b.x),y:Math.floor(b.y)}));if(ns.length<2)continue;const a=ns[RI(0,ns.length-1)],b=ns[RI(0,ns.length-1)];if(a===b)continue;const p=roadPath(k,a.x,a.y,b.x,b.y);if(!p||p.length<4||p.filter(j=>road[j]).length<p.length*.6)continue;c.path=p;c.i=0;c.x=a.x+.5;c.y=a.y+.5;continue}
+  let r=dt;while(r>0&&c.i<c.path.length){const j=c.path[c.i],sp=road[j]?5:1.5,tx=j%W+.5,ty=((j/W)|0)+.5,d=Math.hypot(tx-c.x,ty-c.y),st=sp*r;c.ang=Math.atan2(ty-c.y,tx-c.x);if(d<=st){c.x=tx;c.y=ty;r-=d/sp;c.i++}else{c.x+=(tx-c.x)/d*st;c.y+=(ty-c.y)/d*st;r=0}}
+  if(c.i>=c.path.length){c.path=null;if(k.oil>=.2){k.oil-=.2;k.food=Math.min(2500,k.food+4);k.coin=(k.coin||0)+1}}}
+ cars=cars.filter(c=>!c.dead);
+ for(const p of planes){const k=kingdoms.find(z=>z.id===p.k),home=k&&k.ind.find(b=>b.type==='air');if(!home){p.dead=true;continue}
+  if(p.mode==='idle'){p.x=home.x;p.y=home.y;p.cd-=dt;if(p.cd<=0&&k.ai!==false){p.cd=20;aiPlane(k,p)}continue}
+  const tx=p.mode==='back'?home.x:p.tx,ty=p.mode==='back'?home.y:p.ty,d=Math.hypot(tx-p.x,ty-p.y),st=8*dt;p.ang=Math.atan2(ty-p.y,tx-p.x);
+  if(d<=st){p.x=tx;p.y=ty;if(p.mode==='back'){p.mode='idle';p.cd=R(20,35)}else{planeArrive(k,p);p.mode='back'}}else{p.x+=(tx-p.x)/d*st;p.y+=(ty-p.y)/d*st}}
+ planes=planes.filter(p=>!p.dead);
+ for(const m of missiles){m.t+=dt;const u=Math.min(1,m.t/m.dur);m.x=m.fx+(m.tx-m.fx)*u;m.y=m.fy+(m.ty-m.fy)*u-Math.sin(u*Math.PI)*8;m.ang=Math.atan2(m.ty-m.fy-Math.cos(u*Math.PI)*8*Math.PI/m.dur*0,m.tx-m.fx);if(u>=1){m.done=true;explode(m.tx,m.ty,4.5)}}
+ missiles=missiles.filter(m=>!m.done);booms.forEach(b=>b.t+=dt);booms=booms.filter(b=>b.t<1.2)}
+/* ===== MULTIJUGADOR (WebRTC, códigos que se copian y pegan) ===== */
+const NETICE={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+const $=id=>document.getElementById(id);
+function b64(u){let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function unb64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
+async function packCode(o){const u=new TextEncoder().encode(JSON.stringify(o));if(typeof CompressionStream!=='undefined'){const r=await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return'W2'+b64(new Uint8Array(r))}return'W1'+b64(u)}
+async function unpackCode(c){c=(c||'').replace(/\s+/g,'');const v=c.slice(0,2);if(v!=='W1'&&v!=='W2')throw new Error('Ese código no es válido.');const u=unb64(c.slice(2));if(v==='W2'){const r=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();return JSON.parse(new TextDecoder().decode(r))}return JSON.parse(new TextDecoder().decode(u))}
+function waitIce(pc){return new Promise(res=>{if(pc.iceGatheringState==='complete')return res();const f=()=>{if(pc.iceGatheringState==='complete'){pc.removeEventListener('icegatheringstatechange',f);res()}};pc.addEventListener('icegatheringstatechange',f);setTimeout(res,6000)})}
+const descOf=pc=>({type:pc.localDescription.type,sdp:pc.localDescription.sdp});
+let msgId=0;
+function ncSend(ch,obj){if(!ch||ch.readyState!=='open')return false;const s=JSON.stringify(obj).replace(/[\u0080-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')),id=++msgId,N=14000,n=Math.max(1,Math.ceil(s.length/N));for(let i=0;i<n;i++)ch.send(id+'|'+i+'|'+n+'|'+s.slice(i*N,(i+1)*N));return true}
+function ncRecv(st,data,cb){const a=data.indexOf('|'),b=data.indexOf('|',a+1),c=data.indexOf('|',b+1),id=data.slice(0,a),i=+data.slice(a+1,b),n=+data.slice(b+1,c),body=data.slice(c+1);if(n===1){cb(JSON.parse(body));return}const e=st[id]||(st[id]={p:[],c:0});e.p[i]=body;if(++e.c===n){delete st[id];cb(JSON.parse(e.p.join('')))}}
+function rle(a){const o=[];let i=0;while(i<a.length){const v=a[i];let n=1;while(n<255&&i+n<a.length&&a[i+n]===v)n++;o.push(v,n);i+=n}return b64(Uint8Array.from(o))}
+function unrle(s,a){const u=unb64(s);let j=0;for(let i=0;i<u.length;i+=2)for(let n=0;n<u[i+1];n++)a[j++]=u[i]}
+/* --- anfitrión --- */
+function netHostStart(cfg){net.cfg=cfg;mode='kingdom';speed=cfg.speed;for(const k in spB)spB[k].classList.toggle('on',+k===speed);newWorld(cfg.world);applyMode();net.role='host';net.peers=[];tdiff=[];netUI()}
+async function hostInvite(){if(net.peers.filter(p=>!p.dead).length>=3)throw new Error('Máximo 3 invitados.');const pc=new RTCPeerConnection(NETICE),ch=pc.createDataChannel('g'),peer={pc,ch,st:{},id:++peerSeq,name:'Invitado '+peerSeq,kid:null,ready:false,dead:false,needFull:true,state:'esperando su respuesta'};net.peers.push(peer);
+ ch.onopen=()=>{peer.state='conectado';netUI()};
+ ch.onmessage=e=>ncRecv(peer.st,e.data,m=>hostMsg(peer,m));
+ const drop=()=>{if(peer.dead)return;peer.dead=true;peer.state='desconectado';const k=kingdoms.find(z=>z.id===peer.kid);if(k)k.ai=true;say(`🌐 ${peer.name} salió de la partida.`);netUI()};
+ ch.onclose=drop;pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed'||pc.connectionState==='closed')drop()};
+ await pc.setLocalDescription(await pc.createOffer());await waitIce(pc);peer.code=await packCode({d:descOf(pc)});netUI();return peer}
+async function hostAccept(peer,txt){const o=await unpackCode(txt);await peer.pc.setRemoteDescription(o.d);peer.state='conectando…';netUI()}
+function netAddGuest(peer){let best=null,bs=-1;for(let i=0;i<80;i++){const p=randTile(GRASS);if(!p)continue;let md=99;for(const k of kingdoms)md=Math.min(md,dist(k,p));let tr=0;for(const t of trees)if(Math.abs(t.x-p.x)<8&&Math.abs(t.y-p.y)<8)tr++;const s=Math.min(md,40)+(tr>=6?30:0);if(s>bs){bs=s;best=p}}
+ best=best||randTile(DIRT)||{x:W/2,y:H/2};const n=net.cfg.pop||2,grp=[];for(let i=0;i<n;i++){const q=grassNear(best.x,best.y)||best;grp.push(addHuman(q.x,q.y,RI(18,30),null,'human'))}
+ const k=makeKingdom(best.x,best.y,grp);k.ai=false;k.wood=40;k.food=30;k.stone=10;k.oak=10;calcTerritory();return k}
+function withPlayer(k,peer,fn,cap){const sp=player;player=k;if(cap)sayCap=[];try{fn()}finally{player=sp;const c=sayCap;sayCap=null;if(c)c.forEach(t=>ncSend(peer.ch,{t:'msg',m:t}))}}
+function hostMsg(peer,m){if(!m||typeof m!=='object')return;
+ if(m.c==='hello'){if(peer.kid!=null)return;peer.name=String(m.name||peer.name).replace(/[<>&]/g,'').slice(0,16)||peer.name;const k=netAddGuest(peer);peer.kid=k.id;ncSend(peer.ch,{t:'init',W,H,map:rle(map),rd:rle(road),you:k.id,tm:time,cfg:net.cfg});peer.ready=true;peer.needFull=true;say(`🌐 ${peer.name} se unió y gobierna ${k.name}.`);netUI();return}
+ const k=kingdoms.find(z=>z.id===peer.kid);if(!k||!peer.ready)return;const num=v=>typeof v==='number'&&isFinite(v);
+ if(m.c==='pbuild'&&['pb_house','pb_mill','pb_lib','pb_port','pb_shop','pb_air','pb_silo'].includes(m.t)&&num(m.x)&&num(m.y))withPlayer(k,peer,()=>pbuild(m.t,{x:m.x,y:m.y}),true);
+ else if(m.c==='proad'&&['pb_road','pb_road2','pb_road3'].includes(m.t)&&num(m.x)&&num(m.y))withPlayer(k,peer,()=>proad(m.t,{x:m.x,y:m.y},peer),true);
+ else if(m.c==='pplane'&&num(m.x)&&num(m.y))withPlayer(k,peer,()=>pplane({x:m.x,y:m.y}),true);
+ else if(m.c==='pmis'&&num(m.x)&&num(m.y))withPlayer(k,peer,()=>pmissile({x:m.x,y:m.y}),true);
+ else if(m.c==='pup'&&num(m.x)&&num(m.y))withPlayer(k,peer,()=>pupgrade({x:m.x,y:m.y}),true);
+ else if(m.c==='pexp'&&num(m.x)&&num(m.y))withPlayer(k,peer,()=>pexpedition({x:m.x,y:m.y}),true);
+ else if(m.c==='war'||m.c==='ally'){const a=kingdoms.find(z=>z.id===m.a),b=kingdoms.find(z=>z.id===m.b);if(a&&b&&a!==b&&(a===k||b===k)){if(m.c==='war')declareWar(a,b);else if(a.war===b.id||b.war===a.id)ncSend(peer.ch,{t:'msg',m:'No pueden aliarse mientras estén en guerra.'});else makeAlly(a,b)}}
+ else if(m.c==='focus'&&['bal','wood','food','mine','army'].includes(m.f)){k.focus=m.f;humans.forEach(h=>{if(h.k===k.id)h.role=Math.random()<(m.f==='army'?.65:.3)?'soldier':'worker'})}}
+function packK(k){const o={};for(const f in k){const v=k[f];if(v==null||typeof v!=='object')o[f]=v}const pk=(a,ks)=>a.map(b=>{const r={};ks.forEach(q=>r[q]=b[q]);return r});
+ o.houses=pk(k.houses,['x','y','lv']);o.mills=pk(k.mills,['x','y','size']);o.ports=pk(k.ports,['x','y','wx','wy']);o.libs=pk(k.libs,['x','y']);o.ind=pk(k.ind,['x','y','type']);o.queue=k.queue.map(()=>0);o.order=k.order?{x:k.order.x,y:k.order.y,type:k.order.type}:null;o.stat=k.stat;return o}
+const f2=v=>Math.round(v*100)/100;
+function packSnap(){return{t:'snap',tm:f2(time),sh:shake>0?1:0,lg:logs.slice(0,9),pr:price,d:tdiff,rd:rdiff,
+ h:humans.map(h=>[h.id,f2(h.x),f2(h.y),h.k,h.race,Math.round(h.age*10)/10,h.sex,Math.round(h.hp),h.max,h.mut||0,h.tool||0,h.task||0,h.inCave?1:0,Math.round(h.hunger),Math.round(h.iq),h.role==='soldier'?1:0]),
+ c:cows.map(c=>[c.id,f2(c.x),f2(c.y),c.kind,Math.round(c.hp),c.max]),K:kingdoms.map(packK),
+ fi:fires.map(f=>[f.x,f.y]),sp:ships.map(s=>[f2(s.x),f2(s.y),s.color]),rn:rains.map(z=>[z.x,z.y,z.r,z.storm?1:0]),dr:drops.map(d=>[d.x,d.y,d.sp||0]),
+ ca:cars.map(c=>[f2(c.x),f2(c.y),c.k,f2(c.ang||0)]),pl:planes.filter(p=>p.mode!=='idle').map(p=>[f2(p.x),f2(p.y),p.k,f2(p.ang||0)]),ms:missiles.map(m=>[f2(m.x),f2(m.y),f2(m.ang||0)]),bm:booms.map(b=>[b.x,b.y,b.r,f2(b.t)]),sh2:shots.map(a=>[a.x1,a.y1,a.x2,a.y2,a.c||0])}}
+function packHeavy(){return{tr:trees.map(t=>[t.x,t.y,t.sp,t.s]),or:ores.map(o=>[o.x,o.y,o.t,o.n||0]),cv:caves.map(c=>[c.x,c.y,c.found?1:0])}}
+function netHostTick(dt){if(net.role!=='host')return;netT+=dt;if(netT<.15)return;netT=0;netN++;
+ const ps=net.peers.filter(p=>p.ready&&!p.dead&&p.ch.readyState==='open');if(!ps.length){tdiff=[];rdiff=[];return}
+ const S=packSnap(),full=netN%12===0;let HV=null;
+ ps.forEach(p=>{if(p.ch.bufferedAmount>400000){p.resync=true;return}
+  const o=Object.assign({},S);if(p.resync){o.map=rle(map);o.road=rle(road);p.resync=false}
+  if(full||p.needFull){HV=HV||packHeavy();Object.assign(o,HV);p.needFull=false}
+  ncSend(p.ch,o)});tdiff=[];rdiff=[]}
+/* --- invitado --- */
+async function guestJoin(codeTxt,name){const o=await unpackCode(codeTxt);const pc=new RTCPeerConnection(NETICE);net.pc=pc;net.name=name;net.lost=false;
+ pc.ondatachannel=e=>{const ch=e.channel;net.ch=ch;net.st={};ch.onopen=()=>{ncSend(ch,{c:'hello',name});mpStatus('Conectado. Esperando el mundo…')};ch.onmessage=ev=>ncRecv(net.st,ev.data,guestMsg);ch.onclose=guestLost};
+ pc.onconnectionstatechange=()=>{if(pc.connectionState==='failed')guestLost()};
+ await pc.setRemoteDescription(o.d);await pc.setLocalDescription(await pc.createAnswer());await waitIce(pc);return packCode({d:descOf(pc)})}
+function guestLost(){if(net.role==='guest'&&!net.lost){net.lost=true;$('overt').textContent='🌐 Se perdió la conexión con el anfitrión';$('over').style.display='flex'}else if(net.role!=='guest')mpStatus('No se pudo conectar. Revisa los códigos o prueba otra red.')}
+function guestMsg(m){if(m.t==='init')netInit(m);else if(m.t==='snap'&&map)netSnap(m);else if(m.t==='msg')say(m.m)}
+function netInit(m){ W=m.W;H=m.H;terr.width=W*T;terr.height=H*T;terrCv.width=W;terrCv.height=H;terrImg=tc.createImageData(W,H);mini.width=200;mini.height=Math.round(200*H/W);roadReset();
+ map=new Uint8Array(W*H);owner=new Int16Array(W*H);bestD=new Float32Array(W*H);humans=[];cows=[];trees=[];drops=[];kingdoms=[];occ=new Uint8Array(W*H);treeAt=new Array(W*H).fill(null);oreAt=new Array(W*H).fill(null);ores=[];ships=[];fires=[];rains=[];lava=[];caves=[];shake=0;player=null;fireAt=new Array(W*H).fill(null);tmark=new Int32Array(W*H);tq=new Int32Array(W*H);shots=[];cars=[];planes=[];missiles=[];booms=[];logs=[];time=m.tm;started=true;sel=null;
+ const t=new Uint8Array(W*H);unrle(m.map,t);for(let j=0;j<W*H;j++)setTile(j%W,(j/W)|0,t[j]);{const r=new Uint8Array(W*H);if(m.rd)unrle(m.rd,r);for(let j=0;j<W*H;j++)if(r[j])setRoad(j%W,(j/W)|0,r[j])}
+ net.role='guest';net.you=m.you;net.cfg=m.cfg;net.got=false;net.dead=false;mode='kingdom';menu.style.display='none';$('mpo').style.display='none';applyMode();netUI();calcTerritory()}
+function netSnap(S){time=S.tm;shake=S.sh?.5:0;if(S.map){const t=new Uint8Array(W*H);unrle(S.map,t);for(let j=0;j<W*H;j++)if(map[j]!==t[j])setTile(j%W,(j/W)|0,t[j])}
+ for(let i=0;i<S.d.length;i+=2)setTile(S.d[i]%W,(S.d[i]/W)|0,S.d[i+1]);
+ if(S.road){const r=new Uint8Array(W*H);unrle(S.road,r);for(let j=0;j<W*H;j++)if(road[j]!==r[j])setRoad(j%W,(j/W)|0,r[j])}
+ if(S.rd)for(let i=0;i<S.rd.length;i+=2)setRoad(S.rd[i]%W,(S.rd[i]/W)|0,S.rd[i+1]);
+ const hm=new Map(humans.map(h=>[h.id,h]));humans=S.h.map(a=>{let h=hm.get(a[0]);if(!h)h={id:a[0],x:a[1],y:a[2]};h.tx=a[1];h.ty=a[2];h.k=a[3];h.race=a[4];h.age=a[5];h.sex=a[6];h.hp=a[7];h.max=a[8];h.mut=a[9]||null;h.tool=a[10]||null;h.task=a[11]||null;h.inCave=!!a[12];h.hunger=a[13];h.iq=a[14];h.role=a[15]?'soldier':'worker';return h});
+ const cm=new Map(cows.map(c=>[c.id,c]));cows=S.c.map(a=>{let c=cm.get(a[0]);if(!c)c={id:a[0],x:a[1],y:a[2]};c.tx=a[1];c.ty=a[2];c.kind=a[3];c.hp=a[4];c.max=a[5];return c});
+ const syn=(arr,src,fn)=>src.map((a,i)=>{const o=arr[i]||{x:a[0],y:a[1]};o.tx=a[0];o.ty=a[1];fn(o,a);return o});
+ cars=syn(cars,S.ca,(o,a)=>{o.k=a[2];o.ang=a[3]});planes=syn(planes,S.pl,(o,a)=>{o.k=a[2];o.ang=a[3];o.mode='out'});missiles=syn(missiles,S.ms,(o,a)=>{o.ang=a[2]});booms=S.bm.map(a=>({x:a[0],y:a[1],r:a[2],t:a[3]}));
+ kingdoms=S.K;price=S.pr||price;fires=S.fi.map(a=>({x:a[0],y:a[1]}));ships=S.sp.map(a=>({x:a[0],y:a[1],color:a[2]}));rains=S.rn.map(a=>({x:a[0],y:a[1],r:a[2],storm:!!a[3]}));drops=S.dr.map(a=>({x:a[0],y:a[1],sp:a[2]||undefined}));shots=S.sh2.map(a=>({x1:a[0],y1:a[1],x2:a[2],y2:a[3],c:a[4]||undefined,t:.3}));
+ if(S.tr){trees=S.tr.map(a=>({x:a[0],y:a[1],sp:a[2],s:a[3]}));ores=S.or.map(a=>({x:a[0],y:a[1],t:a[2],n:a[3]}));caves=S.cv.map(a=>({x:a[0],y:a[1],found:!!a[2]}))}
+ if(S.lg){logs=S.lg;$('log').innerHTML=logs.map(l=>'• '+l).join('<br>')}
+ player=kingdoms.find(k=>k.id===net.you)||null;if(warPick)warPick=kingdoms.find(k=>k.id===warPick.id)||null;if(allyPick)allyPick=kingdoms.find(k=>k.id===allyPick.id)||null;
+ if(sel&&((sel.t==='h'&&!humans.includes(sel))||(sel.t==='c'&&!cows.includes(sel))))sel=null;
+ if(player&&!net.got){net.got=true;calcTerritory();const fit=Math.min(cv.width/W,cv.height/H);cam.z=Math.max(fit,9);cam.x=player.x-cv.width/cam.z/2;cam.y=player.y-cv.height/cam.z/2;clampCam()}
+ else if(net.got&&!player&&!net.dead){net.dead=true;gameOver()}}
+function guestFrame(dt){time+=dt;shake=Math.max(0,shake-dt);const e=Math.min(1,dt*9),ez=o=>{if(o.tx===undefined)return;if(Math.abs(o.tx-o.x)>6||Math.abs(o.ty-o.y)>6){o.x=o.tx;o.y=o.ty}else{o.x+=(o.tx-o.x)*e;o.y+=(o.ty-o.y)*e}};humans.forEach(ez);cows.forEach(ez);cars.forEach(ez);planes.forEach(ez);missiles.forEach(ez);
+ terrT+=dt;if(terrT>1){terrT=0;if(kingdoms.length||true)calcTerritory();kc={};cows.forEach(c=>kc[c.kind]=(kc[c.kind]||0)+1)}}
+function netCmd(o){if(net.ch)ncSend(net.ch,o)}
+function netReset(){try{net.peers.forEach(p=>{p.dead=true;p.pc.close()});if(net.pc)net.pc.close()}catch(e){}net.role=null;net.peers=[];net.pc=null;net.cfg={pop:2,speed:1,world:'earth'};net.ch=null;net.you=null;net.lost=false;tdiff=[];netUI()}
+/* --- interfaz --- */
+const TAS='width:100%;height:64px;font-size:11px;background:#171a24;color:#dfe3f0;border:1px solid #3a4054;border-radius:6px;padding:4px;box-sizing:border-box;word-break:break-all';
+function copyTxt(id){const t=$(id);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}}
+function mpStatus(s){const e=$('mpst');if(e)e.textContent=s}
+function mpShow(step){const b=$('mpbox');
+ if(step==='home')b.innerHTML=`<h2>🌐 Multijugador</h2><div class="wl"><button id="mp_c">🏰 Crear partida<small>Tú juegas y eliges mundo, velocidad y población. Invitas con un código.</small></button><button id="mp_j">🔗 Unirse a una partida<small>Pega el código que te mandó el anfitrión.</small></button></div><button id="mp_x" style="margin-top:12px">Volver</button>`;
+ else if(step==='create')b.innerHTML=`<h2>🏰 Crear partida</h2><div style="display:grid;gap:8px;max-width:420px"><label>Mundo <select id="mp_w"><option value="earth">🌎 Planeta Tierra</option><option value="continents">🗺 Continentes</option><option value="islands">🏝 Archipiélago</option></select></label><label>Velocidad <select id="mp_s"><option>1</option><option>2</option><option>5</option><option>10</option><option>25</option></select></label><label>Población inicial de cada reino <select id="mp_p"><option value="2">2 personas</option><option value="6">6 personas</option><option value="12">12 personas</option></select></label></div><div style="margin-top:12px"><button id="mp_go">▶ Crear y empezar</button> <button id="mp_x">Volver</button></div><div style="color:#9aa0b8;font-size:12px;margin-top:10px">Cuando empieces, en el panel 🌐 Partida de la izquierda pulsas «Invitar jugador» para sacar el código.</div>`;
+ else if(step==='join')b.innerHTML=`<h2>🔗 Unirse a una partida</h2><div style="display:grid;gap:8px;max-width:480px"><label>Tu nombre <input id="mp_n" value="Jugador" maxlength="16" style="background:#171a24;color:#dfe3f0;border:1px solid #3a4054;border-radius:6px;padding:6px"></label><div>1. Pega el código del anfitrión:</div><textarea id="mp_in" style="${TAS}"></textarea><button id="mp_jo">Generar mi respuesta</button><div id="mp_ans" style="display:none">2. Copia esta respuesta y mándasela al anfitrión:<textarea id="mp_out" readonly style="${TAS}"></textarea><button id="mp_cp">📋 Copiar respuesta</button></div><div id="mpst" style="color:#ffd166"></div></div><button id="mp_x" style="margin-top:12px">Volver</button>`;
+ const g=id=>$(id);
+ if(g('mp_c'))g('mp_c').onclick=()=>mpShow('create');if(g('mp_j'))g('mp_j').onclick=()=>mpShow('join');
+ if(g('mp_x'))g('mp_x').onclick=()=>{if(step==='home')$('mpo').style.display='none';else mpShow('home')};
+ if(g('mp_go'))g('mp_go').onclick=()=>{netReset();$('mpo').style.display='none';menu.style.display='none';netHostStart({world:g('mp_w').value,speed:+g('mp_s').value,pop:+g('mp_p').value});$('mclose').style.display=''};
+ if(g('mp_jo'))g('mp_jo').onclick=async()=>{try{netReset();mpStatus('Generando respuesta…');const a=await guestJoin(g('mp_in').value,g('mp_n').value.trim()||'Jugador');g('mp_out').value=a;g('mp_ans').style.display='';mpStatus('Listo. Cuando el anfitrión pegue tu respuesta se conectará solo.')}catch(e){mpStatus('Error: '+(e.message||e))}};
+ if(g('mp_cp'))g('mp_cp').onclick=()=>copyTxt('mp_out')}
+function netUI(){const p=$('netp');if(!p)return;const host=net.role==='host',guest=net.role==='guest',keep=$('np_ans')?$('np_ans').value:'';
+ p.style.display=host||guest?'':'none';$('pause').style.display=guest?'none':'';$('spds').style.display=guest?'none':'';$('reset').style.display=(host||guest)?'none':'';
+ if(guest){p.innerHTML=`<h3>🌐 Partida en línea</h3><div>Conectado como invitado. Gobiernas ${player?`<b style="color:${player.color}">${player.name}</b>`:'tu reino'}. El anfitrión controla la velocidad y la pausa.</div>`;return}
+ if(!host)return;const live=net.peers.filter(x=>!x.dead||x.kid!=null);
+ const pend=[...net.peers].reverse().find(x=>!x.dead&&!x.ready);
+ p.innerHTML=`<h3>🌐 Partida (anfitrión)</h3><div>${live.map(x=>`• ${x.name}: ${x.state}`).join('<br>')||'Aún no hay invitados.'}</div><button id="np_inv" style="margin-top:6px">➕ Invitar jugador</button><div id="np_msg" style="color:#ffd166;font-size:12px"></div>`+(pend&&pend.code?`<div style="margin-top:6px;font-size:12px">1. Copia este código y mándaselo:</div><textarea id="np_code" readonly style="${TAS}">${pend.code}</textarea><button id="np_cp">📋 Copiar código</button><div style="margin-top:6px;font-size:12px">2. Pega aquí su respuesta:</div><textarea id="np_ans" style="${TAS}"></textarea><button id="np_ok">🔌 Conectar</button>`:'');
+ if($('np_ans'))$('np_ans').value=keep;
+ $('np_inv').onclick=async()=>{try{$('np_msg').textContent='Generando código…';await hostInvite()}catch(e){$('np_msg').textContent=e.message||String(e)}};
+ if($('np_cp'))$('np_cp').onclick=()=>copyTxt('np_code');
+ if($('np_ok'))$('np_ok').onclick=async()=>{try{await hostAccept(pend,$('np_ans').value)}catch(e){$('np_msg').textContent='Error: '+(e.message||e)}}}
+$('mpbtn').onclick=()=>{$('mpo').style.display='flex';mpShow('home')};
+netUI();
+
+let last=performance.now(),uiT=0;
+let fr=0;
+function loop(now){
+ let dt=Math.min(.1,(now-last)/1000);last=now;
+ if(map){
+  const v=700*dt/cam.z;if(keys.KeyW||keys.ArrowUp)cam.y-=v;if(keys.KeyS||keys.ArrowDown)cam.y+=v;if(keys.KeyA||keys.ArrowLeft)cam.x-=v;if(keys.KeyD||keys.ArrowRight)cam.x+=v;clampCam();
+  if(net.role==='guest')guestFrame(dt);else if(!paused&&menu.style.display==='none'){const qq=speed>=10?.1:.05,t0=performance.now();let r=dt*speed;while(r>0){const q=Math.min(qq,r);step(q);r-=q;if(performance.now()-t0>11)break}}
+  netHostTick(dt);fr++;if(fr%(speed>=25?3:speed>=10?2:1)===0)draw();if(fr%4==0)drawMini();uiT+=dt;if(uiT>.25){uiT=0;ui()}}
+ requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
